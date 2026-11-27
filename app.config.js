@@ -109,6 +109,10 @@ const config = {
       favicon: "./assets/images/favicon.png",
     },
     plugins: [
+      "expo-font",
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-web-browser",
       "expo-router",
       [
         "expo-splash-screen",
