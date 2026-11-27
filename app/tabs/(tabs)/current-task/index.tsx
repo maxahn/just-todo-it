@@ -10,6 +10,8 @@ import { Redirect } from "expo-router";
 import { useSortedIncompleteTasks } from "@/store/hooks/queries/useTasks";
 import { SUB_SESSION_TABLE_ID } from "@/store";
 import { useRow } from "tinybase/ui-react";
+import { getNextTaskId } from "@/features/tasks/utils/getNextTaskId";
+import { refetchTasks } from "@/features/tasks/utils/refetchTasks";
 import _ from "lodash";
 
 export default function CurrentTask() {
@@ -31,8 +33,8 @@ export default function CurrentTask() {
     if (!sortedIncompleteTaskIds?.length || (activeTaskId && activeSessionId)) {
       return;
     }
-    const nextActiveTaskId = sortedIncompleteTaskIds[0 + deferOffset];
-    setActiveTaskId(nextActiveTaskId);
+    const nextActiveTaskId = getNextTaskId(sortedIncompleteTaskIds, deferOffset);
+    if (nextActiveTaskId) setActiveTaskId(nextActiveTaskId);
   }
 
   function handleDefer() {
@@ -46,10 +48,8 @@ export default function CurrentTask() {
     initializeActiveMission();
   }, [sortedIncompleteTaskIds, todayOnly, activeTaskId]);
 
-  const handleRefetchTasks = async () => {
-    await handleFetchAndSyncTasks;
-    initializeActiveMission();
-  };
+  const handleRefetchTasks = () =>
+    refetchTasks(handleFetchAndSyncTasks, initializeActiveMission);
 
   if (activeTaskId && !_.isEmpty(activeSubSession)) {
     console.log("redirecting to timer");

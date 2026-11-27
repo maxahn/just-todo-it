@@ -9,6 +9,7 @@
     "ios": "DARK_MODE=media expo start --ios",
     "web": "DARK_MODE=media expo start --web",
     "test": "jest --watchAll",
+    "test:ci": "jest --ci --coverage --forceExit",
     "lint": "expo lint",
     "bump": "node scripts/bump-build.js",
     "bump:ios": "node scripts/bump-build.js --ios",
@@ -19,10 +20,28 @@
     "build:staging:ios": "node scripts/bump-build.js --ios && npx eas build --profile staging --platform ios --local",
     "build:staging:android": "node scripts/bump-build.js --android && npx eas build --profile staging --platform android --local",
     "build:prod:ios": "node scripts/bump-build.js --ios && npx eas build --profile production --platform ios --local",
-    "build:prod:android": "node scripts/bump-build.js --android && npx eas build --profile production --platform android --local"
+    "build:prod:android": "node scripts/bump-build.js --android && npx eas build --profile production --platform android --local",
+    "install:dev:ios:simulator": "xcrun simctl install booted ./DevTaskFocus.app"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "./jest.setup.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "__tests__/TEST_TASKS\\.ts$"
+    ],
+    "collectCoverageFrom": [
+      "features/**/*.{ts,tsx}",
+      "store/**/*.{ts,tsx}",
+      "util/**/*.{ts,tsx}",
+      "!**/__tests__/**",
+      "!**/node_modules/**"
+    ],
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|react-navigation|@react-navigation|@sentry/react-native|native-base|tinybase|date-fns|nativewind|react-native-css-interop))"
+    ]
   },
   "dependencies": {
     "@babel/runtime": "^7.27.0",
@@ -104,6 +123,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@react-native/jest-preset": "^0.88.1",
     "@types/jest": "30.0.0",
     "@types/lodash": "^4.17.15",
     "@types/react": "~19.3.0",

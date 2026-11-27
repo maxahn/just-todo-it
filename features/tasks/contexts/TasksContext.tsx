@@ -1,4 +1,5 @@
 import { syncTasksFromApi } from "@/store/util/syncTasksFromApi";
+import { fetchAndSync } from "../utils/fetchAndSync";
 import { createContext, ProviderProps, useEffect, useState } from "react";
 import { useStore, useValue } from "tinybase/ui-react";
 import {
@@ -75,13 +76,8 @@ export function TasksProvider(
   const deleteSubSessions = useDeleteSubSessions(activeSessionId);
   // const tasksTable = useTable(TASK_TABLE_ID)
 
-  const handleFetchAndSyncTasks = async () => {
-    try {
-      if (store) syncTasksFromApi(store);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
+  const handleFetchAndSyncTasks = () =>
+    fetchAndSync(() => syncTasksFromApi(store!), setIsSyncing);
 
   const setActiveTaskId = (id: string) => {
     store?.setValue("activeTaskId", id);

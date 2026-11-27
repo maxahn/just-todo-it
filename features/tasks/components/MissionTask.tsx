@@ -7,12 +7,11 @@ import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { AddIcon, RemoveIcon, ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { isToday } from "date-fns";
-import { isAfter } from "date-fns/isAfter";
 import { CheckIcon } from "lucide-react-native";
 import { useTasksAndSessions } from "../hooks/useActiveMission";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import { isOverdue } from "../utils/isOverdue";
 import type { Task, TaskExtra } from "../types";
 
 type MissionTaskProps = {
@@ -25,9 +24,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
   const { content, description } = task;
   const dueDate = task?.dueDate ? parseFromDateString(task.dueDate) : null;
-  const overdue = dueDate
-    ? isAfter(dueDate, new Date().setHours(0, 0, 0, 0)) || !isToday(dueDate)
-    : false;
+  const overdue = isOverdue(dueDate);
 
   const { isCompleting, completeTask, startTask, updateTaskExtra } =
     useTasksAndSessions();
