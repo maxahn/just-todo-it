@@ -12,61 +12,38 @@ const CHANNELS = {
 const APP_NAME = "Task Focus";
 const BUNDLE_ID = APP_NAME.replace(" ", ".");
 
-let routes = {
-  baseUrl: process.env.BASE_URL,
-  authApiUrl: process.env.AUTH_API_URL,
-  apiUrl: process.env.API_URL,
+let channelConfig = {
+  appName: APP_NAME,
+  bundleIdentifier: `com.maxapp.${BUNDLE_ID}`,
 };
 
 switch (process.env.CHANNEL) {
   case CHANNELS.Development:
-    routes = {
-      ...routes,
-      baseUrl: process.env.BASE_URL,
-      authApiUrl: process.env.AUTH_API_URL,
-      apiUrl: process.env.API_URL,
+    channelConfig = {
       appName: `(Dev) ${APP_NAME}`,
       bundleIdentifier: `com.maxapp.${BUNDLE_ID}.development`,
     };
     break;
   case CHANNELS.DevelopStaging:
-    routes = {
-      ...routes,
-      baseUrl: process.env.BASE_URL,
-      authApiUrl: process.env.AUTH_API_URL,
-      apiUrl: process.env.API_URL,
+    channelConfig = {
       appName: `(DevStaging) ${APP_NAME}`,
       bundleIdentifier: `com.maxapp.${BUNDLE_ID}.developstaging`,
     };
     break;
   case CHANNELS.Staging:
-    routes = {
-      ...routes,
-      baseUrl: process.env.BASE_URL,
-      authApiUrl: process.env.AUTH_API_URL,
-      apiUrl: process.env.API_URL,
-      appName: "(Staging) Ray Asset Tracker",
+    channelConfig = {
+      appName: `(Staging) ${APP_NAME}`,
       bundleIdentifier: `com.maxapp.${BUNDLE_ID}.staging`,
     };
     break;
   case CHANNELS.Preview:
-    routes = {
-      ...routes,
-      baseUrl: process.env.PREVIEW_BASE_URL,
-      authApiUrl: process.env.PREVIEW_AUTH_API_URL,
-      apiUrl: process.env.PREVIEW_API_URL,
-      resetUrl: process.env.PREVIEW_RESET_URL,
+    channelConfig = {
       appName: `(Preview) ${APP_NAME}`,
       bundleIdentifier: `com.maxapp.${BUNDLE_ID}.preview`,
     };
     break;
   case CHANNELS.Production:
-    routes = {
-      ...routes,
-      baseUrl: process.env.PROD_BASE_URL,
-      authApiUrl: process.env.PROD_AUTH_API_URL,
-      apiUrl: process.env.PROD_API_URL,
-      resetUrl: process.env.PROD_RESET_URL,
+    channelConfig = {
       appName: APP_NAME,
       bundleIdentifier: `com.maxapp.${BUNDLE_ID}.tracker`,
     };
@@ -82,7 +59,7 @@ const AdaptiveIcon = {
 
 const config = {
   expo: {
-    name: routes.appName,
+    name: channelConfig.appName,
     slug: "task-focus",
     version: "1.0.0",
     orientation: "portrait",
@@ -92,7 +69,7 @@ const config = {
     newArchEnabled: true,
     ios: {
       supportsTablet: true,
-      bundleIdentifier: routes.bundleIdentifier,
+      bundleIdentifier: channelConfig.bundleIdentifier,
       config: {
         usesNonExemptEncryption: false,
       },
@@ -101,7 +78,7 @@ const config = {
     android: {
       adaptiveIcon: AdaptiveIcon,
       random: "",
-      package: routes.bundleIdentifier,
+      package: channelConfig.bundleIdentifier,
     },
     web: {
       bundler: "metro",
@@ -136,7 +113,6 @@ const config = {
       typedRoutes: true,
     },
     extra: {
-      ...routes,
       router: {
         origin: false,
       },
