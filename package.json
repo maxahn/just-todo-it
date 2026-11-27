@@ -9,7 +9,17 @@
     "ios": "DARK_MODE=media expo start --ios",
     "web": "DARK_MODE=media expo start --web",
     "test": "jest --watchAll",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "bump": "node scripts/bump-build.js",
+    "bump:ios": "node scripts/bump-build.js --ios",
+    "bump:android": "node scripts/bump-build.js --android",
+    "bump:version": "node scripts/bump-build.js --version",
+    "build:dev:ios": "node scripts/bump-build.js --ios && npx eas build --profile development --platform ios --local",
+    "build:dev:android": "node scripts/bump-build.js --android && npx eas build --profile development --platform android --local",
+    "build:staging:ios": "node scripts/bump-build.js --ios && npx eas build --profile staging --platform ios --local",
+    "build:staging:android": "node scripts/bump-build.js --android && npx eas build --profile staging --platform android --local",
+    "build:prod:ios": "node scripts/bump-build.js --ios && npx eas build --profile production --platform ios --local",
+    "build:prod:android": "node scripts/bump-build.js --android && npx eas build --profile production --platform android --local"
   },
   "jest": {
     "preset": "jest-expo"

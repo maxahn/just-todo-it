@@ -40,3 +40,8 @@ app-example
 
 *.apk
 *.env
+
+# Builds
+*.apk
+*.tar.gz
+*.app

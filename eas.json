@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 15.0.13"
+    "version": ">= 15.0.13",
+    "appVersionSource": "local"
   },
   "build": {
     "defaults": {

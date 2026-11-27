@@ -1,5 +1,6 @@
 /* eslint-disable no-undef */
 import "dotenv/config";
+import versionConfig from "./version.json";
 
 const CHANNELS = {
   Development: "development",
@@ -61,7 +62,7 @@ const config = {
   expo: {
     name: channelConfig.appName,
     slug: "task-focus",
-    version: "1.0.0",
+    version: versionConfig.version,
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "myapp",
@@ -70,6 +71,7 @@ const config = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: channelConfig.bundleIdentifier,
+      buildNumber: versionConfig.ios.buildNumber,
       config: {
         usesNonExemptEncryption: false,
       },
@@ -77,6 +79,7 @@ const config = {
     },
     android: {
       adaptiveIcon: AdaptiveIcon,
+      versionCode: versionConfig.android.versionCode,
       random: "",
       package: channelConfig.bundleIdentifier,
     },
