@@ -3,7 +3,6 @@ import { createExpoSqlitePersister } from "tinybase/persisters/persister-expo-sq
 
 import { useCreatePersister } from "tinybase/ui-react";
 import type { Store } from "tinybase/store";
-import type { MergeableStore } from "tinybase/mergeable-store";
 import { backfillSessionCompletionData } from "@/store/util/backfillSessionCompletionData";
 
 export const useAndStartPersister = (store: Store) =>
@@ -17,10 +16,7 @@ export const useAndStartPersister = (store: Store) =>
       const persister = await p.load();
       const activeSessionId =
         (persister.getStore().getValue("activeSessionId") as string) || "";
-      backfillSessionCompletionData(
-        persister.getStore() as MergeableStore,
-        activeSessionId,
-      );
+      backfillSessionCompletionData(persister.getStore(), activeSessionId);
       persister.startAutoSave();
     },
   );

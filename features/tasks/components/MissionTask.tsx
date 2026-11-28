@@ -30,7 +30,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const { isCompleting, completeTask, startTask, updateTaskExtra } =
     useTasksAndSessions();
 
-  const estimatedDuration = taskExtra?.estimatedDuration || 25;
+  const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
   const stats = task?.dueIsRecurring ? recurringStats : null;
 

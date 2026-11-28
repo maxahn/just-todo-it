@@ -1,4 +1,4 @@
-import type { MergeableStore } from "tinybase/mergeable-store";
+import type { Store } from "tinybase/store";
 import {
   SESSION_TABLE_ID,
   SUB_SESSION_TABLE_ID,
@@ -6,7 +6,7 @@ import {
 } from "@/store";
 
 export function backfillSessionCompletionData(
-  store: MergeableStore,
+  store: Store,
   activeSessionId: string,
 ) {
   const sessions = store.getTable(SESSION_TABLE_ID);
@@ -39,7 +39,7 @@ export function backfillSessionCompletionData(
     const estimatedDuration =
       (store.getCell(TASK_EXTRA_TABLE_ID, taskId, "estimatedDuration") as
         | number
-        | undefined) || 25;
+        | undefined) ?? 25;
 
     store.setPartialRow(SESSION_TABLE_ID, sessionId, {
       completedAt: latestEnd,

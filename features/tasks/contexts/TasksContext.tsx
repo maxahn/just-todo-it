@@ -151,7 +151,7 @@ export function TasksProvider(
         store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
           completedAt: new Date().toISOString(),
           estimatedDuration:
-            store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") || 25,
+            (store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") as number | undefined) ?? 25,
         });
         finishSession();
       }

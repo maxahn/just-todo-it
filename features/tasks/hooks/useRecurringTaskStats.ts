@@ -48,7 +48,7 @@ export function useRecurringTaskStats(
       const subSessions: SubSession[] = [];
       for (const ssId in subSessionsTable) {
         const ss = subSessionsTable[ssId] as unknown as SubSession;
-        if (ss.sessionId === session._rowId) {
+        if (ss.sessionId === session._rowId && ss.end) {
           subSessions.push(ss);
         }
       }
