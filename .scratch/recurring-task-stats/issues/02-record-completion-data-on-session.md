@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Record completion data when a task is completed
 
