@@ -1,9 +1,5 @@
-import {
-  SafeAreaView,
-  ScrollView,
-  RefreshControl,
-  RefreshControlProps,
-} from "react-native";
+import { ScrollView, RefreshControl, RefreshControlProps } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { VStack } from "../vstack";
 
 interface ScreenWrapperProps extends React.ComponentProps<typeof SafeAreaView> {
