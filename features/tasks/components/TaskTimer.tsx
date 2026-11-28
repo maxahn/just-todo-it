@@ -34,6 +34,50 @@ import {
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import { Redirect } from "expo-router";
 
+function SubSessionRow({
+  item,
+  index,
+  removeSession,
+}: {
+  item: string;
+  index: number;
+  removeSession: (index: number) => void;
+}) {
+  const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
+  const { start, end } = subSession;
+  return (
+    <Card>
+      <HStack className="flex justify-between items-center">
+        <VStack className="flex align-center">
+          {end ? (
+            <Text className="text-bold">
+              {secondsToFormattedTime(
+                Math.floor(
+                  (parseISO(end).getTime() - parseISO(start).getTime()) / 1000,
+                ),
+              )}
+            </Text>
+          ) : null}
+          <Text size="xs" className="inline-block align-middle">
+            {formatSession([start, end || null])}
+          </Text>
+        </VStack>
+        <Button
+          size="sm"
+          variant="link"
+          className="rounded-full p-2"
+          action="secondary"
+          onPress={() => {
+            removeSession(index);
+          }}
+        >
+          <ButtonIcon as={X} />
+        </Button>
+      </HStack>
+    </Card>
+  );
+}
+
 const DEFAULT_ESTIMATE_SECONDS = 25 * 60;
 function getEstimateSeconds(duration: number | undefined) {
   return duration ? duration * 60 : DEFAULT_ESTIMATE_SECONDS;
@@ -151,46 +195,13 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             inverted
             keyExtractor={(item) => item[0]}
             contentContainerStyle={{ gap: 8 }}
-            renderItem={({ item, index }) => {
-              const subSession = useRow(
-                SUB_SESSION_TABLE_ID,
-                item,
-              ) as SubSession;
-              const { start, end } = subSession;
-              return (
-                <Card>
-                  <HStack className="flex justify-between items-center">
-                    <VStack className="flex align-center">
-                      {end ? (
-                        <Text className="text-bold">
-                          {secondsToFormattedTime(
-                            Math.floor(
-                              (parseISO(end).getTime() -
-                                parseISO(start).getTime()) /
-                                1000,
-                            ),
-                          )}
-                        </Text>
-                      ) : null}
-                      <Text size="xs" className="inline-block align-middle">
-                        {formatSession([start, end || null])}
-                      </Text>
-                    </VStack>
-                    <Button
-                      size="sm"
-                      variant="link"
-                      className="rounded-full p-2"
-                      action="secondary"
-                      onPress={() => {
-                        removeSession(index);
-                      }}
-                    >
-                      <ButtonIcon as={X} />
-                    </Button>
-                  </HStack>
-                </Card>
-              );
-            }}
+            renderItem={({ item, index }) => (
+              <SubSessionRow
+                item={item}
+                index={index}
+                removeSession={removeSession}
+              />
+            )}
           />
         ) : null}
         <Button
