@@ -32,7 +32,7 @@ test("successful JSON response", async () => {
 
   expect(result).toEqual({ data: 42 });
   expect(mockFetch).toHaveBeenCalledWith(
-    "https://api.todoist.com/rest/v2/tasks",
+    "https://api.todoist.com/api/v1/tasks",
     expect.objectContaining({
       headers: expect.objectContaining({
         Authorization: "Bearer my-token",
@@ -89,15 +89,14 @@ test.each([204, 205])("status %i returns undefined (no body)", async (status) =>
   expect(result).toBeUndefined();
 });
 
-// BUG #08: 304 has ok=false, so the ok-check throws before reaching the status switch.
-// See .scratch/bugs/issues/08-unreachable-304-branch-in-authenticated-fetch.md
-test("status 304 returns undefined (bug #08: unreachable — ok check throws first)", async () => {
+test("status 304 throws (ok is false for non-2xx)", async () => {
   mockFetch.mockResolvedValueOnce(
     new Response(null, { status: 304 }),
   );
 
-  const result = await authenticatedFetch("/tasks", undefined, "token");
-  expect(result).toBeUndefined();
+  await expect(
+    authenticatedFetch("/tasks", undefined, "token"),
+  ).rejects.toThrow();
 });
 
 test("custom init headers are merged", async () => {

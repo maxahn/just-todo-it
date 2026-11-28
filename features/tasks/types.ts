@@ -5,8 +5,7 @@ export type TodoistTask = {
   created_at: string; // ISO
   assignee_id: string | null;
   assigner_id: string | null;
-  comment_count: number;
-  is_completed: boolean;
+  checked: boolean;
   content: string;
   description: string;
   due: {
@@ -32,7 +31,6 @@ export type TodoistTask = {
   project_id: string;
   section_id: string | null;
   parent_id: string | null;
-  url: string; // "https://todoist.com/showTask?id=2995104339"
 };
 
 export type Task = {
@@ -57,7 +55,6 @@ export type Task = {
   url?: string;
   assigneeId?: string;
   assignerId?: string;
-  commentCount: number;
 };
 
 export type TaskExtra = {

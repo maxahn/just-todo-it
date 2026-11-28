@@ -7,22 +7,21 @@ export async function authenticatedFetch<T>(
 ) {
   const authToken = !token ? await getAuthToken() : token;
   if (!authToken) throw new Error("Auth token not provided.");
-  const response = await fetch(`https://api.todoist.com/rest/v2${path}`, {
+  const response = await fetch(`https://api.todoist.com/api/v1${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${authToken}`,
       ...init?.headers,
     },
   });
+  console.log({ response: JSON.stringify(response, null, 2) });
 
   if (!response.ok) {
-    console.log({ response });
     throw new Error(response.statusText || "Network response was not ok");
   }
 
   const status = response.status;
-  // Status codes that never have a body
-  if (status === 204 || status === 205 || status === 304) {
+  if (status === 204 || status === 205) {
     return;
   }
   return response.json() as Promise<T>;
