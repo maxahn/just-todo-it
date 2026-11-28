@@ -1,6 +1,6 @@
 # BUG: Stale state read in defer logic
 
-Status: ready-for-agent
+Status: resolved
 Severity: medium
 Found: 2026-11-27 (architecture review)
 
