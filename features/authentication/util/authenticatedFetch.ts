@@ -16,6 +16,7 @@ export async function authenticatedFetch<T>(
   });
 
   if (!response.ok) {
+    console.log({ response });
     throw new Error(response.statusText || "Network response was not ok");
   }
 

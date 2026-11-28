@@ -4,7 +4,6 @@ import {
   DefaultTheme,
   ThemeProvider,
 } from "@react-navigation/native";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -20,7 +19,6 @@ import { queries } from "@/store/queries";
 import { useAndStartPersister } from "@/store/hooks/useAndStartPersister";
 import { TasksProvider } from "@/features/tasks/contexts/TasksContext";
 
-const queryClient = new QueryClient();
 export {
   // Catch any errors thrown by the Layout component.
   ErrorBoundary,
@@ -70,8 +68,7 @@ function RootLayoutNav() {
   return (
     <AuthProvider>
       <TinyBaseProvider store={store} queries={queries}>
-        <QueryClientProvider client={queryClient}>
-          <TasksProvider>
+        <TasksProvider>
             <GluestackUIProvider mode={"dark"}>
               <ThemeProvider
                 value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
@@ -80,7 +77,6 @@ function RootLayoutNav() {
               </ThemeProvider>
             </GluestackUIProvider>
           </TasksProvider>
-        </QueryClientProvider>
       </TinyBaseProvider>
     </AuthProvider>
   );

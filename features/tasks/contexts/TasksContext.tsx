@@ -8,7 +8,7 @@ import {
   TASK_EXTRA_TABLE_ID,
   TASK_TABLE_ID,
 } from "@/store";
-import { useCompleteTaskMutation } from "../hooks/useCompleteTaskMutation";
+import { authenticatedPost } from "@/features/authentication/util/authenticatedPost";
 import type { TaskExtraUpdate, TaskUpdate } from "../types";
 import { useDeleteSubSessions } from "@/store/hooks/queries/useActiveSessionsQuery";
 
@@ -71,8 +71,7 @@ export function TasksProvider(
   const isTimerPaused = useValue("isTimerPaused") as boolean;
   const activeSessionId = useValue("activeSessionId") as string;
   const activeSubSessionId = useValue("activeSubSessionId") as string;
-  const { mutateAsync: completeTaskAsync, isPending: isCompleting } =
-    useCompleteTaskMutation();
+  const [isCompleting, setIsCompleting] = useState(false);
   const deleteSubSessions = useDeleteSubSessions(activeSessionId);
   // const tasksTable = useTable(TASK_TABLE_ID)
 
@@ -144,14 +143,18 @@ export function TasksProvider(
 
   const completeTask = async (id: string) => {
     if (!id) throw new Error("No active task");
-    // TODO: refactor to sync local and remote data
-    const completeTaskPromise = completeTaskAsync({ id });
-    const updateTaskPromise = updateTask(id, { isCompleted: true });
-    if (activeSessionId) {
-      finishSession();
+    setIsCompleting(true);
+    try {
+      const completeTaskPromise = authenticatedPost(`/tasks/${id}/close`);
+      updateTask(id, { isCompleted: true });
+      if (activeSessionId) {
+        finishSession();
+      }
+      setActiveTaskId("");
+      await completeTaskPromise;
+    } finally {
+      setIsCompleting(false);
     }
-    setActiveTaskId("");
-    await Promise.all([completeTaskPromise, updateTaskPromise]);
   };
 
   const cancelSession = () => {
