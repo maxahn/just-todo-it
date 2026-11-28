@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # TasksContext test harness + startTask / completeTask tests
 
@@ -26,3 +26,16 @@ Install `@testing-library/react-native` as a devDependency. Build a reusable har
 - completeTask: when the API call fails, local state rolls back and the task is not shown as completed.
 - completeTask with no active session succeeds.
 - A test that exposes a bug stays as a failing `test()`.
+
+## Comments
+
+Done. Installed `@testing-library/react-native@^14.1.0` plus its required peer `test-renderer@^1.3.1` (legacy-peer-deps does not auto-install peers). Tests in `features/tasks/contexts/__tests__/TasksContext.test.tsx`.
+
+Intentionally failing tests (bugs exposed):
+
+- `startTask › starting another task ends the previously active session instead of orphaning it`: `startTask` never ends the previous session, so its sub-session keeps no `end` and runs forever.
+- `completeTask › when the Todoist API call fails › the task is not shown as completed`: `completeTask` sets `isCompleted: true` optimistically and never rolls it back when `authenticatedPost` rejects.
+- `completeTask › when the Todoist API call fails › the task stays the active task`: same missing rollback; `activeTaskId` is cleared to `""` even though the close failed.
+
+Harness: `@/test-utils/tasksProviderHarness` (outside `__tests__`, so Jest does not collect it). Import it before production modules: it mocks `authenticatedPost` / `syncTasksFromApi` (exported as `mockAuthenticatedPost` / `mockSyncTasksFromApi`) and silences console.log.
+`const h = await renderTasksProvider(); await act(() => h.ctx().startTask("t1")); expect(h.store.getValue("activeTaskId")).toBe("t1");` Call `ctx()` again after each `act()`. For hook tests without the provider, use `createTestStore()` for a fresh `{ store, queries }` with the app schemas.
