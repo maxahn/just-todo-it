@@ -5,7 +5,12 @@ import {
   resetTodoistApiMocks,
   seedTask,
 } from "@/test-utils/tasksProviderHarness";
-import { SESSION_TABLE_ID, SUB_SESSION_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import {
+  SESSION_TABLE_ID,
+  SUB_SESSION_TABLE_ID,
+  TASK_EXTRA_TABLE_ID,
+  TASK_TABLE_ID,
+} from "@/store";
 
 beforeEach(resetTodoistApiMocks);
 
@@ -76,6 +81,50 @@ describe("completeTask", () => {
     expect(store.getValue("activeSubSessionId")).toBe("");
     expect(store.getValue("activeTaskId")).toBe("");
     expect(ctx().isCompleting).toBe(false);
+  });
+
+  test("records completedAt ISO timestamp on the session row", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    seedTask(store);
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+
+    await act(() => ctx().completeTask("task-1"));
+
+    const completedAt = store.getCell(
+      SESSION_TABLE_ID,
+      sessionId,
+      "completedAt",
+    );
+    expect(typeof completedAt).toBe("string");
+    expect(() => new Date(completedAt as string).toISOString()).not.toThrow();
+  });
+
+  test("records estimatedDuration from tasks_extra on the session row", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    seedTask(store);
+    store.setRow(TASK_EXTRA_TABLE_ID, "task-1", { estimatedDuration: 45 });
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+
+    await act(() => ctx().completeTask("task-1"));
+
+    expect(
+      store.getCell(SESSION_TABLE_ID, sessionId, "estimatedDuration"),
+    ).toBe(45);
+  });
+
+  test("defaults estimatedDuration to 25 when tasks_extra has none", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    seedTask(store);
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+
+    await act(() => ctx().completeTask("task-1"));
+
+    expect(
+      store.getCell(SESSION_TABLE_ID, sessionId, "estimatedDuration"),
+    ).toBe(25);
   });
 
   test("with no active session, marks the task completed without creating a session", async () => {
