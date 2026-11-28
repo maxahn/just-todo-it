@@ -1,6 +1,6 @@
 # BUG: Extraneous "authenticate" route declared in tabs Stack layout
 
-Status: ready-for-agent
+Status: resolved
 Severity: medium
 Found: 2026-11-27 (dev server warning)
 
