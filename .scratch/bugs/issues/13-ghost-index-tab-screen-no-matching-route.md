@@ -1,6 +1,6 @@
 # BUG: Ghost "index" tab screen declared with no matching route file
 
-Status: ready-for-agent
+Status: resolved
 Severity: medium
 Found: 2026-11-27 (dev server warning)
 
@@ -36,5 +36,11 @@ WARN  [Layout children]: No route named "index" exists in nested children:
 ## Fix
 
 Remove the `<Tabs.Screen name="index">` block (lines 39-45) from `app/tabs/(tabs)/_layout.tsx`. It appears to be a duplicate of the `current-task` tab (same title and icon).
+
+## Answer
+
+Removed the `<Tabs.Screen name="index">` block (lines 38-46) from `app/tabs/(tabs)/_layout.tsx`. It was a duplicate of the `current-task` tab with the same title and icon, and no `index.tsx` route file existed.
+
+**Commit:** `5376024` on branch `fix/13-ghost-index-tab-screen`
 
 ## Comments
