@@ -1,7 +1,7 @@
 import {
   act,
-  mockAuthenticatedPost,
   renderTasksProvider,
+  resetTodoistApiMocks,
 } from "@/test-utils/tasksProviderHarness";
 import { SESSION_TABLE_ID, SUB_SESSION_TABLE_ID } from "@/store";
 import type { Store } from "tinybase/store";
@@ -10,10 +10,7 @@ import type { Store } from "tinybase/store";
 // are stubs today (false / 0 / no-op). These tests state the domain behavior
 // they should have, and fail until the stubs are implemented.
 
-beforeEach(() => {
-  mockAuthenticatedPost.mockReset();
-  mockAuthenticatedPost.mockResolvedValue({});
-});
+beforeEach(resetTodoistApiMocks);
 
 afterEach(() => {
   jest.useRealTimers();

@@ -1,21 +1,20 @@
 import {
   act,
-  mockAuthenticatedPost,
   renderTasksProvider,
+  resetTodoistApiMocks,
+  seedTask,
 } from "@/test-utils/tasksProviderHarness";
-import { SESSION_TABLE_ID, SUB_SESSION_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import { SESSION_TABLE_ID, SUB_SESSION_TABLE_ID } from "@/store";
 import type { Store } from "tinybase/store";
 
-beforeEach(() => {
-  mockAuthenticatedPost.mockReset();
-  mockAuthenticatedPost.mockResolvedValue({});
-});
+beforeEach(resetTodoistApiMocks);
 
 const subSessionIdsOf = (store: Store, sessionId: string) =>
   store
     .getRowIds(SUB_SESSION_TABLE_ID)
     .filter(
-      (id) => store.getCell(SUB_SESSION_TABLE_ID, id, "sessionId") === sessionId,
+      (id) =>
+        store.getCell(SUB_SESSION_TABLE_ID, id, "sessionId") === sessionId,
     );
 
 /** Runs `fn` inside act() and returns what it threw (undefined if nothing). */
@@ -29,6 +28,16 @@ const errorFrom = async (fn: () => void) => {
     }
   });
   return error;
+};
+
+/** Starts "task-1" and pauses its timer, ending the first sub-session. */
+const startAndPause = async () => {
+  const { ctx, store } = await renderTasksProvider();
+  await act(() => ctx().startTask("task-1"));
+  const sessionId = store.getValue("activeSessionId") as string;
+  const firstSubSessionId = store.getValue("activeSubSessionId") as string;
+  await act(() => ctx().toggleIsTaskPaused());
+  return { ctx, store, sessionId, firstSubSessionId };
 };
 
 describe("cancelSession", () => {
@@ -121,15 +130,6 @@ describe("cancelSession", () => {
 });
 
 describe("toggleIsTaskPaused", () => {
-  const startAndPause = async () => {
-    const h = await renderTasksProvider();
-    await act(() => h.ctx().startTask("task-1"));
-    const sessionId = h.store.getValue("activeSessionId") as string;
-    const firstSubSessionId = h.store.getValue("activeSubSessionId") as string;
-    await act(() => h.ctx().toggleIsTaskPaused());
-    return { ...h, sessionId, firstSubSessionId };
-  };
-
   test("pausing a running session ends its current sub-session and marks the timer paused", async () => {
     const { ctx, store, sessionId, firstSubSessionId } = await startAndPause();
 
@@ -167,9 +167,9 @@ describe("toggleIsTaskPaused", () => {
 
     await act(() => ctx().toggleIsTaskPaused());
 
-    expect(
-      store.getCell(SUB_SESSION_TABLE_ID, firstSubSessionId, "end"),
-    ).toBe(firstEnd);
+    expect(store.getCell(SUB_SESSION_TABLE_ID, firstSubSessionId, "end")).toBe(
+      firstEnd,
+    );
   });
 
   test("pausing again after resuming ends the resumed sub-session, leaving no sub-session running", async () => {
@@ -231,14 +231,6 @@ describe("finishSession", () => {
   });
 
   describe("with no active sub-session (timer paused)", () => {
-    const startAndPause = async () => {
-      const h = await renderTasksProvider();
-      await act(() => h.ctx().startTask("task-1"));
-      const sessionId = h.store.getValue("activeSessionId") as string;
-      await act(() => h.ctx().toggleIsTaskPaused());
-      return { ...h, sessionId };
-    };
-
     test("fails explicitly", async () => {
       const { ctx } = await startAndPause();
 
@@ -264,11 +256,7 @@ describe("finishSession", () => {
     // the session and task active.
     test("completing the paused task still ends the session and clears the active task", async () => {
       const { ctx, store, sessionId } = await startAndPause();
-      store.setRow(TASK_TABLE_ID, "task-1", {
-        id: "task-1",
-        content: "Write quarterly report",
-        isCompleted: false,
-      });
+      seedTask(store);
 
       await act(async () => {
         await ctx()

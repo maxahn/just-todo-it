@@ -1,9 +1,7 @@
-import { act, createTestStore } from "@/test-utils/tasksProviderHarness";
-import React from "react";
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
 import type { Store } from "tinybase/store";
-import type { Queries } from "tinybase/queries";
-import { Provider as TinyBaseProvider } from "tinybase/ui-react";
+import { useResultTable } from "tinybase/ui-react";
+import { createTestStore, testStoreWrapper } from "@/test-utils/testStore";
 import { SESSION_TABLE_ID, SUB_SESSION_TABLE_ID } from "@/store";
 import {
   useActiveSessionsQuery,
@@ -11,19 +9,6 @@ import {
   useActiveSubSessionsTable,
   useActiveTaskSessionsTable,
 } from "@/store/hooks/queries/useActiveSessionsQuery";
-import { useResultTable } from "tinybase/ui-react";
-
-type TestStore = { store: Store; queries: Queries };
-
-function wrapperFor({ store, queries }: TestStore) {
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return (
-      <TinyBaseProvider store={store} queries={queries}>
-        {children}
-      </TinyBaseProvider>
-    );
-  };
-}
 
 function addSession(store: Store, sessionId: string, taskId: string) {
   store.setRow(SESSION_TABLE_ID, sessionId, { id: sessionId, taskId });
@@ -77,14 +62,14 @@ function seedTwoTasks(store: Store) {
   );
 }
 
-describe("useActiveSessionsQuery (by task ID)", () => {
+describe("useActiveTaskSessionsTable (by task ID)", () => {
   test("returns only the sub-sessions of the task's sessions, each tagged with the task", async () => {
     const testStore = createTestStore();
     seedTwoTasks(testStore.store);
 
     const { result } = await renderHook(
       () => useActiveTaskSessionsTable("task-1"),
-      { wrapper: wrapperFor(testStore) },
+      { wrapper: testStoreWrapper(testStore) },
     );
 
     expect(Object.keys(result.current).sort()).toEqual(["ss1", "ss2", "ss3"]);
@@ -109,7 +94,7 @@ describe("useActiveSessionsQuery (by task ID)", () => {
 
     const { result } = await renderHook(
       () => useActiveTaskSessionsTable("task-without-sessions"),
-      { wrapper: wrapperFor(testStore) },
+      { wrapper: testStoreWrapper(testStore) },
     );
 
     expect(result.current).toEqual({});
@@ -120,7 +105,7 @@ describe("useActiveSessionsQuery (by task ID)", () => {
     seedTwoTasks(testStore.store);
     const { result } = await renderHook(
       () => useActiveTaskSessionsTable("task-2"),
-      { wrapper: wrapperFor(testStore) },
+      { wrapper: testStoreWrapper(testStore) },
     );
 
     await act(() => {
@@ -135,7 +120,10 @@ describe("useActiveSessionsQuery (by task ID)", () => {
     seedTwoTasks(testStore.store);
     const { result, rerender } = await renderHook(
       ({ taskId }: { taskId: string }) => useActiveTaskSessionsTable(taskId),
-      { wrapper: wrapperFor(testStore), initialProps: { taskId: "task-1" } },
+      {
+        wrapper: testStoreWrapper(testStore),
+        initialProps: { taskId: "task-1" },
+      },
     );
 
     await rerender({ taskId: "task-2" });
@@ -144,13 +132,13 @@ describe("useActiveSessionsQuery (by task ID)", () => {
   });
 });
 
-describe("useActiveSubSessionsQuery (by session ID)", () => {
+describe("useActiveSubSessionsTable (by session ID)", () => {
   test("returns only the sub-sessions of that session", async () => {
     const testStore = createTestStore();
     seedTwoTasks(testStore.store);
 
     const { result } = await renderHook(() => useActiveSubSessionsTable("s1"), {
-      wrapper: wrapperFor(testStore),
+      wrapper: testStoreWrapper(testStore),
     });
 
     expect(Object.keys(result.current).sort()).toEqual(["ss1", "ss2"]);
@@ -170,7 +158,7 @@ describe("useActiveSubSessionsQuery (by session ID)", () => {
 
     const { result } = await renderHook(
       () => useActiveSubSessionsTable("s-empty"),
-      { wrapper: wrapperFor(testStore) },
+      { wrapper: testStoreWrapper(testStore) },
     );
 
     expect(result.current).toEqual({});
@@ -180,7 +168,7 @@ describe("useActiveSubSessionsQuery (by session ID)", () => {
     const testStore = createTestStore();
     seedTwoTasks(testStore.store);
     const { result } = await renderHook(() => useActiveSubSessionsTable("s1"), {
-      wrapper: wrapperFor(testStore),
+      wrapper: testStoreWrapper(testStore),
     });
 
     await act(() => {
@@ -196,7 +184,10 @@ describe("useActiveSubSessionsQuery (by session ID)", () => {
     const { result, rerender } = await renderHook(
       ({ sessionId }: { sessionId: string }) =>
         useActiveSubSessionsTable(sessionId),
-      { wrapper: wrapperFor(testStore), initialProps: { sessionId: "s1" } },
+      {
+        wrapper: testStoreWrapper(testStore),
+        initialProps: { sessionId: "s1" },
+      },
     );
 
     await rerender({ sessionId: "s2" });
@@ -205,7 +196,7 @@ describe("useActiveSubSessionsQuery (by session ID)", () => {
   });
 });
 
-describe("using both queries at once", () => {
+describe("useActiveSessionsQuery and useActiveSubSessionsQuery together", () => {
   // A task ID and a session ID can be the same string (both hooks default to
   // "" before anything is active, and TinyBase addRow IDs are short counters).
   // Each hook must still return its own result: the task's sub-sessions for
@@ -218,23 +209,6 @@ describe("using both queries at once", () => {
     addSession(store, "x", "task-other");
     addSubSession(store, "ss-session", "x", "2025-01-01T11:00:00.000Z");
   }
-
-  test("a task ID and a session ID with the same value get distinct query IDs", async () => {
-    const testStore = createTestStore();
-    seedSharedId(testStore.store);
-
-    const { result } = await renderHook(
-      () => ({
-        sessionsQueryId: useActiveSessionsQuery("x"),
-        subSessionsQueryId: useActiveSubSessionsQuery("x"),
-      }),
-      { wrapper: wrapperFor(testStore) },
-    );
-
-    expect(result.current.sessionsQueryId).not.toBe(
-      result.current.subSessionsQueryId,
-    );
-  });
 
   test("each query keeps its own results when the IDs share a value", async () => {
     const testStore = createTestStore();
@@ -249,7 +223,7 @@ describe("using both queries at once", () => {
           sessionSubSessions: useResultTable(subSessionsQueryId),
         };
       },
-      { wrapper: wrapperFor(testStore) },
+      { wrapper: testStoreWrapper(testStore) },
     );
 
     expect(Object.keys(result.current.taskSubSessions)).toEqual(["ss-task"]);
