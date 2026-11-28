@@ -137,3 +137,29 @@ test("follows pagination cursor across multiple pages", async () => {
   expect(result["1"].order).toBe(0);
   expect(result["2"].order).toBe(1);
 });
+
+test("non-null deadline maps to deadlineDate and deadlineLang", async () => {
+  const withDeadline: TodoistTask = {
+    ...SAMPLE_TASK,
+    id: "dl",
+    deadline: { date: "2025-03-20", lang: "en" },
+  };
+  mockAuthFetch.mockResolvedValueOnce(paginatedResponse([withDeadline]));
+
+  const result = await fetchAndFormatTasksFromApi();
+
+  expect(result["dl"].deadlineDate).toBe("2025-03-20");
+  expect(result["dl"].deadlineLang).toBe("en");
+});
+
+test("rejects rather than returning a partial table when a later page fails", async () => {
+  const task1: TodoistTask = { ...SAMPLE_TASK, id: "1" };
+  mockAuthFetch
+    .mockResolvedValueOnce(paginatedResponse([task1], "cursor_abc"))
+    .mockRejectedValueOnce(new Error("Service Unavailable"));
+
+  await expect(fetchAndFormatTasksFromApi()).rejects.toThrow(
+    "Service Unavailable",
+  );
+  expect(mockAuthFetch).toHaveBeenCalledTimes(2);
+});
