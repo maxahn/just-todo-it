@@ -4,7 +4,7 @@ import { DUE_DATE_FORMAT } from "@/util/date/FORMAT";
 const TODAY = new Date();
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-export const PAST_DUE_DATE = {
+export const PAST_DUE_DATE: TodoistTask = {
   id: "8833835064",
   assigner_id: null,
   assignee_id: null,
@@ -26,7 +26,7 @@ export const PAST_DUE_DATE = {
   deadline: null,
 };
 
-export const NO_DUE_DATE = {
+export const NO_DUE_DATE: TodoistTask = {
   id: "8833835065",
   assigner_id: null,
   assignee_id: null,
@@ -83,7 +83,7 @@ export const NO_DUE_DATE_3: TodoistTask = {
   deadline: null,
 };
 
-export const DUE_TODAY = {
+export const DUE_TODAY: TodoistTask = {
   id: "8833835064",
   assigner_id: null,
   assignee_id: null,
@@ -104,7 +104,7 @@ export const DUE_TODAY = {
   },
   deadline: null,
 };
-export const DUE_TOMORROW = {
+export const DUE_TOMORROW: TodoistTask = {
   id: "8833834821",
   assigner_id: null,
   assignee_id: null,
@@ -549,7 +549,7 @@ export const LG_EXAMPLE_TASKS = [
     section_id: null,
     parent_id: "3599672066",
     order: 21,
-    content: "List of aspects to show off",
+    content: "List of aspects to show off (1)",
     description: "",
     checked: false,
     labels: [],
@@ -567,7 +567,7 @@ export const LG_EXAMPLE_TASKS = [
     section_id: null,
     parent_id: "3599672020",
     order: 19,
-    content: "List of aspects to show off",
+    content: "List of aspects to show off (2)",
     description: "",
     checked: false,
     labels: [],
@@ -640,7 +640,7 @@ export const LG_EXAMPLE_TASKS = [
     section_id: null,
     parent_id: "3599671911",
     order: 15,
-    content: "List of aspects to show off",
+    content: "List of aspects to show off (3)",
     description: "",
     checked: false,
     labels: [],
@@ -658,7 +658,7 @@ export const LG_EXAMPLE_TASKS = [
     section_id: null,
     parent_id: "3599671974",
     order: 17,
-    content: "List of aspects to show off",
+    content: "List of aspects to show off (4)",
     description: "",
     checked: false,
     labels: [],
