@@ -24,13 +24,13 @@ import {
   TASK_EXTRA_TABLE_ID,
   TASK_TABLE_ID,
 } from "@/store";
-import { useResultSortedRowIds, useRow } from "tinybase/ui-react";
-import { SubSession, Task, TaskExtra } from "../types";
-import { QUERY_ID } from "@/store/queries";
 import {
-  useActiveSubSessionsTable,
-  useActiveTaskSessionsTable,
-} from "@/store/hooks/queries/useActiveSessionsQuery";
+  useResultSortedRowIds,
+  useResultTable,
+  useRow,
+} from "tinybase/ui-react";
+import { SubSession, Task, TaskExtra } from "../types";
+import { useActiveSubSessionsQuery } from "@/store/hooks/queries/useActiveSessionsQuery";
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import { Redirect } from "expo-router";
 
@@ -90,11 +90,6 @@ interface TaskTimerProps {
 export default function TaskTimer({ id }: TaskTimerProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
-  const sessions = useResultSortedRowIds(
-    QUERY_ID.activeTaskSessions,
-    "start",
-    false,
-  );
 
   const [sessionsVisible, setSessionsVisible] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -107,7 +102,9 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     cancelSession,
     activeTaskId,
   } = useTasksAndSessions();
-  const subSessionsTable = useActiveSubSessionsTable(activeSessionId);
+  const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
+  const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
+  const subSessionsTable = useResultTable(subSessionsQueryId);
   const appState = useAppState();
   const estimatedSeconds = getEstimateSeconds(taskExtra?.estimatedDuration);
 
@@ -193,7 +190,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             data={sessions}
             itemLayoutAnimation={LinearTransition}
             inverted
-            keyExtractor={(item) => item[0]}
+            keyExtractor={(item) => item}
             contentContainerStyle={{ gap: 8 }}
             renderItem={({ item, index }) => (
               <SubSessionRow

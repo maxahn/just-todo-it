@@ -8,11 +8,8 @@ import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 import { VStack } from "@/components/ui/vstack";
 import { Redirect } from "expo-router";
 import { useSortedIncompleteTasks } from "@/store/hooks/queries/useTasks";
-import { SUB_SESSION_TABLE_ID } from "@/store";
-import { useRow } from "tinybase/ui-react";
 import { getNextTaskId } from "@/features/tasks/utils/getNextTaskId";
 import { refetchTasks } from "@/features/tasks/utils/refetchTasks";
-import _ from "lodash";
 
 export default function CurrentTask() {
   const [deferOffset, setDeferOffset] = useState(0);
@@ -23,11 +20,8 @@ export default function CurrentTask() {
     handleFetchAndSyncTasks,
     activeTaskId,
     activeSessionId,
-    activeSubSessionId,
     setActiveTaskId,
   } = useTasksAndSessions();
-  const activeSubSession = useRow(SUB_SESSION_TABLE_ID, activeSubSessionId);
-  console.log("activeSubSession", activeSubSession);
 
   function initializeActiveMission() {
     if (!sortedIncompleteTaskIds?.length || (activeTaskId && activeSessionId)) {
@@ -51,8 +45,7 @@ export default function CurrentTask() {
   const handleRefetchTasks = () =>
     refetchTasks(handleFetchAndSyncTasks, initializeActiveMission);
 
-  if (activeTaskId && !_.isEmpty(activeSubSession)) {
-    console.log("redirecting to timer");
+  if (activeTaskId && activeSessionId) {
     return <Redirect href="./current-task/timer" />;
   }
 
