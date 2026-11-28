@@ -1,6 +1,6 @@
 # BUG: Inverted overdue date logic in MissionTask
 
-Status: ready-for-agent
+Status: done
 Severity: medium
 Found: 2026-11-27 (architecture review)
 
