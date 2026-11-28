@@ -43,6 +43,8 @@ store.setTablesSchema({
   [SESSION_TABLE_ID]: {
     id: { type: "string" },
     taskId: { type: "string" },
+    completedAt: { type: "string" },
+    estimatedDuration: { type: "number" },
     // start: { type: "string" },
     // end: { type: "string" },
     // distractionCount: { type: "number", default: 0 },
