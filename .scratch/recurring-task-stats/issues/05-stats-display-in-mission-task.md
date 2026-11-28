@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Display recurring task stats in MissionTask component
 
