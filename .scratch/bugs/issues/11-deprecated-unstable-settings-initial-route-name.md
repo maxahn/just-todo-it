@@ -1,6 +1,6 @@
 # BUG: unstable_settings.initialRouteName deprecated in Expo Router
 
-Status: ready-for-agent
+Status: resolved
 Severity: low
 Found: 2026-11-27 (dev server warning)
 
