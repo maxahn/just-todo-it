@@ -188,4 +188,80 @@ describe("backfillSessionCompletionData", () => {
       "2025-01-01T00:05:00.000Z",
     );
   });
+
+  describe("edge cases", () => {
+    test("sub-session with empty string end is treated as missing", () => {
+      const store = makeStore();
+      store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+      store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2025-01-01T00:00:00.000Z",
+        end: "",
+      });
+
+      backfillSessionCompletionData(store, "");
+
+      expect(
+        store.getCell(SESSION_TABLE_ID, "s1", "completedAt"),
+      ).toBeUndefined();
+    });
+
+    test("session where all sub-sessions lack end is not backfilled", () => {
+      const store = makeStore();
+      store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+      store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2025-01-01T00:00:00.000Z",
+      });
+      store.setRow(SUB_SESSION_TABLE_ID, "ss2", {
+        id: "ss2",
+        sessionId: "s1",
+        start: "2025-01-01T00:05:00.000Z",
+      });
+
+      backfillSessionCompletionData(store, "");
+
+      expect(
+        store.getCell(SESSION_TABLE_ID, "s1", "completedAt"),
+      ).toBeUndefined();
+    });
+
+    test("preserves tasks_extra.estimatedDuration of 0 (does not replace with 25)", () => {
+      const store = makeStore();
+      store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+      store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2025-01-01T00:00:00.000Z",
+        end: "2025-01-01T00:10:00.000Z",
+      });
+      store.setRow(TASK_EXTRA_TABLE_ID, "t1", { estimatedDuration: 0 });
+
+      backfillSessionCompletionData(store, "");
+
+      expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(0);
+    });
+
+    test("session with taskId pointing to deleted task defaults estimatedDuration to 25", () => {
+      const store = makeStore();
+      store.setRow(SESSION_TABLE_ID, "s1", {
+        id: "s1",
+        taskId: "deleted-task",
+      });
+      store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2025-01-01T00:00:00.000Z",
+        end: "2025-01-01T00:10:00.000Z",
+      });
+
+      backfillSessionCompletionData(store, "");
+
+      expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(
+        25,
+      );
+    });
+  });
 });

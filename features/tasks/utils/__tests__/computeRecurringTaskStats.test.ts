@@ -51,4 +51,36 @@ describe("computeRecurringTaskStats", () => {
     const result = computeRecurringTaskStats([500, 700, 600, 300, 900], 10);
     expect(result).toEqual({ avgMinutes: 10, beatCount: 3, totalCount: 5 });
   });
+
+  describe("edge cases", () => {
+    test("half-minute rounding: 90s averages to 2m (Math.round rounds 1.5 up)", () => {
+      // 90s / 60 = 1.5 → Math.round(1.5) = 2
+      const result = computeRecurringTaskStats([90], 5);
+      expect(result).toEqual({ avgMinutes: 2, beatCount: 1, totalCount: 1 });
+    });
+
+    test("sub-minute completion: 15s averages to 0m", () => {
+      // 15s / 60 = 0.25 → Math.round(0.25) = 0
+      const result = computeRecurringTaskStats([15], 5);
+      expect(result).toEqual({ avgMinutes: 0, beatCount: 1, totalCount: 1 });
+    });
+
+    test("very long completion: 7200s (2 hours) with 25m estimate", () => {
+      const result = computeRecurringTaskStats([7200], 25);
+      expect(result).toEqual({ avgMinutes: 120, beatCount: 0, totalCount: 1 });
+    });
+
+    test("all completions beat estimate: beatCount equals totalCount", () => {
+      const result = computeRecurringTaskStats([60, 120, 180, 240, 300], 10);
+      expect(result!.beatCount).toBe(result!.totalCount);
+      expect(result!.beatCount).toBe(5);
+    });
+
+    test("all completions miss estimate: beatCount is 0", () => {
+      // estimate = 1 min = 60s, all completions are over
+      const result = computeRecurringTaskStats([120, 180, 240, 300, 360], 1);
+      expect(result!.beatCount).toBe(0);
+      expect(result!.totalCount).toBe(5);
+    });
+  });
 });

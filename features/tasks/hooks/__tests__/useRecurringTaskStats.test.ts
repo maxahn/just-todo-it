@@ -262,4 +262,131 @@ describe("useRecurringTaskStats", () => {
       totalCount: 1,
     });
   });
+
+  describe("edge cases", () => {
+    test("completed session whose only sub-session has no end counts as 0-second completion", async () => {
+      const testStore = createTestStore();
+      testStore.store.setRow(SESSION_TABLE_ID, "s1", {
+        id: "s1",
+        taskId: "task-1",
+        completedAt: "2026-01-01T12:10:00.000Z",
+      });
+      testStore.store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2026-01-01T12:00:00.000Z",
+        // no end — filtered out by the hook
+      });
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 25),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      // 0 sub-sessions after filtering → sumSessionsDuration([]) = 0s → avgMinutes: 0
+      expect(result.current).toEqual({
+        avgMinutes: 0,
+        beatCount: 1,
+        totalCount: 1,
+      });
+    });
+
+    test("sub-session with end before start produces negative duration that always beats estimate", async () => {
+      const testStore = createTestStore();
+      seedCompletedSession(testStore.store, {
+        sessionId: "s1",
+        taskId: "task-1",
+        completedAt: "2026-01-01T12:00:00.000Z",
+        subSessions: [
+          {
+            id: "ss1",
+            start: "2026-01-01T12:10:00.000Z",
+            end: "2026-01-01T12:00:00.000Z", // 10 min before start
+          },
+        ],
+      });
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 1),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      // Negative duration (-600s) is less than any positive estimate
+      expect(result.current!.beatCount).toBe(1);
+    });
+
+    test("session with empty string completedAt is excluded", async () => {
+      const testStore = createTestStore();
+      // Session with empty string completedAt (TinyBase string default)
+      testStore.store.setRow(SESSION_TABLE_ID, "s1", {
+        id: "s1",
+        taskId: "task-1",
+        completedAt: "",
+      });
+      testStore.store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+        id: "ss1",
+        sessionId: "s1",
+        start: "2026-01-01T12:00:00.000Z",
+        end: "2026-01-01T13:00:00.000Z",
+      });
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 25),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      expect(result.current).toBeNull();
+    });
+
+    test("6 sessions with identical completedAt: only 5 are included", async () => {
+      const testStore = createTestStore();
+      const sharedTimestamp = "2026-06-15T10:00:00.000Z";
+      for (let i = 1; i <= 6; i++) {
+        seedCompletedSession(testStore.store, {
+          sessionId: `s${i}`,
+          taskId: "task-1",
+          completedAt: sharedTimestamp,
+          subSessions: [
+            {
+              id: `ss${i}`,
+              start: "2026-06-15T09:50:00.000Z",
+              end: "2026-06-15T10:00:00.000Z", // 10 min each
+            },
+          ],
+        });
+      }
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 25),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      expect(result.current!.totalCount).toBe(5);
+      expect(result.current!.avgMinutes).toBe(10);
+    });
+
+    test("estimate of 0 minutes: all positive completions miss", async () => {
+      const testStore = createTestStore();
+      seedCompletedSession(testStore.store, {
+        sessionId: "s1",
+        taskId: "task-1",
+        completedAt: "2026-01-01T12:10:00.000Z",
+        subSessions: [
+          {
+            id: "ss1",
+            start: "2026-01-01T12:00:00.000Z",
+            end: "2026-01-01T12:10:00.000Z", // 10 min = 600s
+          },
+        ],
+      });
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 0),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      // 600s > 0 * 60 = 0s, so it's a miss
+      expect(result.current!.beatCount).toBe(0);
+    });
+  });
 });
