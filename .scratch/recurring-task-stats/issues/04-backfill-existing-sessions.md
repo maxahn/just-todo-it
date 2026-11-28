@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Backfill existing sessions with completion data
 
