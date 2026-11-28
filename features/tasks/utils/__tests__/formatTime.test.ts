@@ -1,7 +1,4 @@
-import { format, parseISO } from "date-fns";
 import { secondsToFormattedTime, formatSession } from "../formatTime";
-
-const TIME_FMT = "h:mm a";
 
 describe("secondsToFormattedTime", () => {
   test("0 seconds", () => {
@@ -31,39 +28,28 @@ describe("secondsToFormattedTime", () => {
 });
 
 describe("formatSession", () => {
-  const startIso = "2025-03-15T10:00:00.000Z";
-  const endIso = "2025-03-15T11:30:00.000Z";
+  // Offset-less ISO strings parse as local time, so the expected literals hold
+  // in any timezone.
+  const startIso = "2025-03-15T10:00:00";
+  const endIso = "2025-03-15T11:30:00";
 
-  test("same-day session with end", () => {
-    const startDate = format(parseISO(startIso), "MMM d");
-    const startTime = format(parseISO(startIso), TIME_FMT);
-    const endTime = format(parseISO(endIso), TIME_FMT);
-
-    const result = formatSession([startIso, endIso]);
-    expect(result).toBe(`${startDate} ${startTime} - ${endTime}`);
+  test("same-day session shows the date once, then start and end times", () => {
+    expect(formatSession([startIso, endIso])).toBe(
+      "Mar 15 10:00 AM - 11:30 AM",
+    );
   });
 
-  test("cross-day session includes end date", () => {
-    const crossStart = "2025-03-15T23:00:00.000Z";
-    const crossEnd = "2025-03-16T10:00:00.000Z";
-    const result = formatSession([crossStart, crossEnd]);
-
-    const sd = format(parseISO(crossStart), "MMM d");
-    const st = format(parseISO(crossStart), TIME_FMT);
-    const ed = format(parseISO(crossEnd), "MMM d");
-    const et = format(parseISO(crossEnd), TIME_FMT);
-
-    if (sd !== ed) {
-      expect(result).toBe(`${sd} ${st} - ${ed}${et}`);
-    } else {
-      expect(result).toBe(`${sd} ${st} - ${et}`);
-    }
+  test("cross-day session shows the end date separated from the end time by a space", () => {
+    const crossStart = "2025-03-15T23:00:00";
+    const crossEnd = "2025-03-16T10:00:00";
+    expect(formatSession([crossStart, crossEnd])).toBe(
+      "Mar 15 11:00 PM - Mar 16 10:00 AM",
+    );
   });
 
   test("session with null end shows In Progress", () => {
-    const result = formatSession([startIso, null]);
-    const startDate = format(parseISO(startIso), "MMM d");
-    const startTime = format(parseISO(startIso), TIME_FMT);
-    expect(result).toBe(`${startDate} ${startTime} - In Progress`);
+    expect(formatSession([startIso, null])).toBe(
+      "Mar 15 10:00 AM - In Progress",
+    );
   });
 });
