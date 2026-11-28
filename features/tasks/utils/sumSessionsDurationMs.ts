@@ -24,11 +24,13 @@ export function sumSessionsDurationTable(table: Table): number {
  * @returns Total duration across all sessions in seconds (floored). Uses current time if `end` is missing.
  */
 export function sumSessionsDuration(sessions: SubSession[]): number {
-  return sessions.reduce((acc, session) => {
-    const { start, end } = session;
-    const workingEnd = end || new Date().toISOString();
-    const msDuration =
-      parseISO(workingEnd).getTime() - parseISO(start).getTime();
-    return Math.floor((acc + msDuration) / 1000);
-  }, 0);
+  return Math.floor(
+    sessions.reduce((acc, session) => {
+      const { start, end } = session;
+      const workingEnd = end || new Date().toISOString();
+      const msDuration =
+        parseISO(workingEnd).getTime() - parseISO(start).getTime();
+      return acc + msDuration;
+    }, 0) / 1000
+  );
 }
