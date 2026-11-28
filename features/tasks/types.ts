@@ -70,6 +70,8 @@ export type TaskUpdate = Partial<Omit<Task, "id" | "createdAt">>;
 export type Session = {
   id: string;
   taskId: string;
+  completedAt?: string;
+  estimatedDuration?: number;
   // start: string;
   // end?: string;
   // taskCompleted?: boolean;

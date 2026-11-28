@@ -3,6 +3,7 @@ import { createExpoSqlitePersister } from "tinybase/persisters/persister-expo-sq
 
 import { useCreatePersister } from "tinybase/ui-react";
 import type { Store } from "tinybase/store";
+import { backfillSessionCompletionData } from "@/store/util/backfillSessionCompletionData";
 
 export const useAndStartPersister = (store: Store) =>
   // Persist store to Expo SQLite or local storage; load once, then auto-save.
@@ -13,6 +14,9 @@ export const useAndStartPersister = (store: Store) =>
     [],
     async (p) => {
       const persister = await p.load();
+      const activeSessionId =
+        (persister.getStore().getValue("activeSessionId") as string) || "";
+      backfillSessionCompletionData(persister.getStore(), activeSessionId);
       persister.startAutoSave();
     },
   );

@@ -148,6 +148,11 @@ export function TasksProvider(
       const completeTaskPromise = authenticatedPost(`/tasks/${id}/close`);
       updateTask(id, { isCompleted: true });
       if (activeSessionId) {
+        store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
+          completedAt: new Date().toISOString(),
+          estimatedDuration:
+            (store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") as number | undefined) ?? 25,
+        });
         finishSession();
       }
       setActiveTaskId("");

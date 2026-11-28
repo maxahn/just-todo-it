@@ -12,6 +12,7 @@ import { useTasksAndSessions } from "../hooks/useActiveMission";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
 import { isOverdue } from "../utils/isOverdue";
+import { useRecurringTaskStats } from "../hooks/useRecurringTaskStats";
 import type { Task, TaskExtra } from "../types";
 
 type MissionTaskProps = {
@@ -28,6 +29,10 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
 
   const { isCompleting, completeTask, startTask, updateTaskExtra } =
     useTasksAndSessions();
+
+  const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
+  const recurringStats = useRecurringTaskStats(id, estimatedDuration);
+  const stats = task?.dueIsRecurring ? recurringStats : null;
 
   const handleCompleteTask = async () => {
     try {
@@ -97,11 +102,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           >
             <ButtonIcon as={RemoveIcon} />
           </Button>
-          <Text className="font-bold">
-            {taskExtra?.estimatedDuration
-              ? `${taskExtra?.estimatedDuration}m`
-              : "25m"}
-          </Text>
+          <Text className="font-bold">{estimatedDuration}m</Text>
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(5)}
@@ -111,6 +112,20 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           </Button>
         </HStack>
       </HStack>
+      {stats ? (
+        <HStack className="justify-between items-center">
+          <Text
+            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+          >
+            Avg: {stats.avgMinutes}m
+          </Text>
+          <Text
+            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+          >
+            {stats.beatCount}/{stats.totalCount} under estimate
+          </Text>
+        </HStack>
+      ) : null}
       <HStack className="flex gap-2">
         <Button size="xl" className="flex-1" onPress={handleStartTask}>
           <ButtonText>Start Task</ButtonText>
