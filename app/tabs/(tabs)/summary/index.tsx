@@ -190,11 +190,11 @@ function RowCard({
   return (
     <Card className="flex flex-row flex-wrap p-1" {...rest}>
       <TouchableOpacity onPress={() => onPressRow(rowId)}>
-        <Box className="p-1 border border-gray-200 pr-2">
+        <Box className="p-1 border border-outline-200 pr-2">
           <Text>ID: {rowId}</Text>
         </Box>
         {Object.entries(isResultTable ? resultRow : row).map(([key, value]) => (
-          <Box key={key} className="p-1 border border-gray-200 pr-2">
+          <Box key={key} className="p-1 border border-outline-200 pr-2">
             <Text>
               {key}: {value}
             </Text>

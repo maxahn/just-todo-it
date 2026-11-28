@@ -69,7 +69,7 @@ function RootLayoutNav() {
     <AuthProvider>
       <TinyBaseProvider store={store} queries={queries}>
         <TasksProvider>
-            <GluestackUIProvider mode={"dark"}>
+            <GluestackUIProvider mode={"light"}>
               <ThemeProvider
                 value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
               >

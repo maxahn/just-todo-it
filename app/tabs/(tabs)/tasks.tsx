@@ -21,7 +21,7 @@ export default function TasksListScreen() {
   return (
     <Center className="flex-1">
       <FlatList
-        style={{ width: "100%" }}
+        style={{ width: "100%", padding: 12 }}
         data={sortedTaskIds}
         ItemSeparatorComponent={() => <Box className="h-2" />}
         refreshControl={

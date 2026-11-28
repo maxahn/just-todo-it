@@ -14,7 +14,7 @@ export const cardStyle = tva({
       elevated: "bg-background-0",
       outline: "border border-outline-200 ",
       ghost: "rounded-none",
-      filled: "bg-background-50",
+      filled: "bg-background-0",
     },
   },
 });

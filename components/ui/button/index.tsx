@@ -154,7 +154,7 @@ const buttonTextStyle = tva({
       variant: "solid",
       action: "primary",
       class:
-        "text-typography-950 data-[hover=true]:text-typography-700 data-[active=true]:text-typography-800",
+        "text-typography-0 data-[hover=true]:text-typography-0 data-[active=true]:text-typography-0",
     },
     {
       variant: "solid",

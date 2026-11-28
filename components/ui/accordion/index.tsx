@@ -19,7 +19,7 @@ const accordionStyle = tva({
   base: "w-full",
   variants: {
     variant: {
-      filled: "bg-white shadow-hard-2",
+      filled: "bg-background-0 shadow-hard-2",
       unfilled: "",
     },
     size: {
