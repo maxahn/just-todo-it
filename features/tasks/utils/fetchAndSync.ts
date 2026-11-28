@@ -3,7 +3,8 @@ export async function fetchAndSync(
   setIsSyncing: (v: boolean) => void,
 ) {
   try {
-    syncFn();
+    setIsSyncing(true);
+    await syncFn();
   } finally {
     setIsSyncing(false);
   }
