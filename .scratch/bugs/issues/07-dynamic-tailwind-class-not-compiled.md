@@ -1,6 +1,6 @@
 # BUG: Dynamic Tailwind class names not statically analyzable
 
-Status: ready-for-agent
+Status: done
 Severity: low
 Found: 2026-11-27 (architecture review)
 

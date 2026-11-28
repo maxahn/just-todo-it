@@ -1,16 +1,16 @@
 import type { Priority } from "../types";
 
-export function getPriorityColor(priority: Priority): string {
+export function getPriorityBorderClass(priority: Priority): string {
   switch (priority) {
     case 1:
-      return "transparent";
+      return "border-transparent";
     case 2:
-      return "blue-500";
+      return "border-info-500";
     case 3:
-      return "orange-500";
+      return "border-warning-500";
     case 4:
-      return "error-500";
+      return "border-error-500";
     default:
-      return "white";
+      return "border-transparent";
   }
 }

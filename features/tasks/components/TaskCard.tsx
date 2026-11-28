@@ -4,7 +4,7 @@ import { Button, ButtonIcon } from "@/components/ui/button";
 import { HStack } from "@/components/ui/hstack";
 import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
-import { getPriorityColor } from "../utils/getPriorityColor";
+import { getPriorityBorderClass } from "../utils/getPriorityColor";
 import { PlayIcon } from "lucide-react-native";
 import { getHumanReadableDate } from "@/util/date/parseFromDate";
 import { useRow } from "tinybase/ui-react";
@@ -23,13 +23,14 @@ export function TaskCard({
 }: TaskCardProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
+  const priorityBorderClass = getPriorityBorderClass(task.priority);
   return (
     <Card
       key={id}
-      className={`border-l-4 border-${getPriorityColor(task.priority)} ${className}`}
+      className={`border-l-8 ${priorityBorderClass} ${className}`}
       {...rest}
     >
-      <HStack className="flex justify-between border-l-4">
+      <HStack className="flex justify-between">
         <VStack className="flex-1">
           <Text className=" text-2xl font-bold">{task.content}</Text>
           <Text>{task.dueDate ? getHumanReadableDate(task.dueDate) : ""}</Text>
@@ -40,7 +41,11 @@ export function TaskCard({
         {onPressAction ? (
           <VStack className="justify-center flex-0">
             <Button action="primary" onPress={() => onPressAction(task)}>
-              <ButtonIcon as={PlayIcon} size="lg" color="white" />
+              <ButtonIcon
+                as={PlayIcon}
+                size="lg"
+                className="text-typography-0"
+              />
             </Button>
           </VStack>
         ) : null}
