@@ -1,6 +1,6 @@
 # BUG: Missing function call parentheses on handleFetchAndSyncTasks
 
-Status: ready-for-agent
+Status: done
 Severity: high
 Found: 2026-11-27 (architecture review)
 
