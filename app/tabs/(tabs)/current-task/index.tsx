@@ -23,18 +23,19 @@ export default function CurrentTask() {
     setActiveTaskId,
   } = useTasksAndSessions();
 
-  function initializeActiveMission() {
+  function initializeActiveMission(offset: number = deferOffset) {
     if (!sortedIncompleteTaskIds?.length || (activeTaskId && activeSessionId)) {
       return;
     }
-    const nextActiveTaskId = getNextTaskId(sortedIncompleteTaskIds, deferOffset);
+    const nextActiveTaskId = getNextTaskId(sortedIncompleteTaskIds, offset);
     if (nextActiveTaskId) setActiveTaskId(nextActiveTaskId);
   }
 
   function handleDefer() {
     if (!activeTaskId) return;
-    setDeferOffset((prev) => prev + 1);
-    initializeActiveMission();
+    const newOffset = deferOffset + 1;
+    setDeferOffset(newOffset);
+    initializeActiveMission(newOffset);
   }
 
   useEffect(() => {
