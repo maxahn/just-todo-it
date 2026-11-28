@@ -122,7 +122,7 @@ describe("sumSessionsDuration", () => {
 
   // Regression guard for fixed bug #02: the reduce once divided by 1000 on
   // every iteration instead of once at the end, producing 60 instead of 120.
-  test("multiple sessions sum correctly (milliseconds summed before converting to seconds)", () => {
+  test("multiple sub-sessions sum correctly (milliseconds summed before converting to seconds)", () => {
     const sessions = [
       makeSession("2025-01-01T00:00:00.000Z", "2025-01-01T00:01:00.000Z"),
       makeSession("2025-01-01T00:02:00.000Z", "2025-01-01T00:03:00.000Z"),
