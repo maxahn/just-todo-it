@@ -54,10 +54,11 @@ describe("cancelSession", () => {
     expect(store.getValue("activeSubSessionId")).toBe("");
   });
 
-  test("deletes every sub-session from earlier pauses and resumes", async () => {
+  test("preserves completed sub-sessions from earlier pauses and resumes", async () => {
     const { ctx, store } = await renderTasksProvider();
     await act(() => ctx().startTask("task-1"));
     const sessionId = store.getValue("activeSessionId") as string;
+    // pause/resume twice → 2 completed sub-sessions + 1 active
     await act(() => ctx().toggleIsTaskPaused());
     await act(() => ctx().toggleIsTaskPaused());
     await act(() => ctx().toggleIsTaskPaused());
@@ -66,14 +67,20 @@ describe("cancelSession", () => {
 
     await act(() => ctx().cancelSession());
 
-    expect(subSessionIdsOf(store, sessionId)).toEqual([]);
-    expect(store.hasRow(SESSION_TABLE_ID, sessionId)).toBe(false);
+    const remaining = subSessionIdsOf(store, sessionId);
+    expect(remaining).toHaveLength(2);
+    for (const id of remaining) {
+      expect(store.getCell(SUB_SESSION_TABLE_ID, id, "end")).toEqual(
+        expect.any(String),
+      );
+    }
+    expect(store.hasRow(SESSION_TABLE_ID, sessionId)).toBe(true);
   });
 
   // Stale-snapshot race: a sub-session created after the provider's last
   // render (here: resume, then cancel, before React re-renders) must still be
-  // deleted, or it is left orphaned pointing at a deleted session.
-  test("deletes a sub-session started in the same tick as the cancel", async () => {
+  // deleted, but completed sub-sessions from earlier pauses are preserved.
+  test("deletes incomplete sub-session started in the same tick as cancel, preserves completed ones", async () => {
     const { ctx, store } = await renderTasksProvider();
     await act(() => ctx().startTask("task-1"));
     const sessionId = store.getValue("activeSessionId") as string;
@@ -85,7 +92,11 @@ describe("cancelSession", () => {
       sameRender.cancelSession();
     });
 
-    expect(subSessionIdsOf(store, sessionId)).toEqual([]);
+    const remaining = subSessionIdsOf(store, sessionId);
+    expect(remaining).toHaveLength(1);
+    expect(store.getCell(SUB_SESSION_TABLE_ID, remaining[0], "end")).toEqual(
+      expect.any(String),
+    );
   });
 
   test("deletes a sub-session added to the store since the provider last rendered", async () => {
@@ -103,6 +114,43 @@ describe("cancelSession", () => {
     });
 
     expect(subSessionIdsOf(store, sessionId)).toEqual([]);
+  });
+
+  test("preserves the session row when completed sub-sessions exist", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+    await act(() => ctx().toggleIsTaskPaused()); // completes sub-session 1
+    await act(() => ctx().toggleIsTaskPaused()); // starts sub-session 2
+
+    await act(() => ctx().cancelSession());
+
+    expect(store.hasRow(SESSION_TABLE_ID, sessionId)).toBe(true);
+    const remaining = subSessionIdsOf(store, sessionId);
+    expect(remaining).toHaveLength(1);
+    expect(store.getCell(SUB_SESSION_TABLE_ID, remaining[0], "end")).toEqual(
+      expect.any(String),
+    );
+  });
+
+  test("deletes session row when no completed sub-sessions exist", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+
+    await act(() => ctx().cancelSession());
+
+    expect(store.hasRow(SESSION_TABLE_ID, sessionId)).toBe(false);
+    expect(subSessionIdsOf(store, sessionId)).toEqual([]);
+  });
+
+  test("resets isTimerPaused when cancelling a paused session", async () => {
+    const { ctx, store } = await startAndPause();
+    expect(ctx().isTimerPaused).toBe(true);
+
+    await act(() => ctx().cancelSession());
+
+    expect(ctx().isTimerPaused).toBe(false);
   });
 
   test("keeps the sub-sessions of other sessions", async () => {

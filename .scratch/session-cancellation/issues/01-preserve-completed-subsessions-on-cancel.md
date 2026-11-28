@@ -1,4 +1,4 @@
-Status: needs-triage
+Status: ready-for-agent
 
 # Preserve completed sub-sessions when cancelling a session
 

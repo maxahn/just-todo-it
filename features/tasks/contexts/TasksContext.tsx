@@ -10,7 +10,10 @@ import {
 } from "@/store";
 import { authenticatedPost } from "@/features/authentication/util/authenticatedPost";
 import type { TaskExtraUpdate, TaskUpdate } from "../types";
-import { useDeleteSubSessions } from "@/store/hooks/queries/useActiveSessionsQuery";
+import {
+  useDeleteIncompleteSubSessions,
+  useDeleteSubSessions,
+} from "@/store/hooks/queries/useActiveSessionsQuery";
 
 export interface TasksContextState {
   activeTaskId: string;
@@ -73,6 +76,8 @@ export function TasksProvider(
   const activeSubSessionId = useValue("activeSubSessionId") as string;
   const [isCompleting, setIsCompleting] = useState(false);
   const deleteSubSessions = useDeleteSubSessions(activeSessionId);
+  const deleteIncompleteSubSessions =
+    useDeleteIncompleteSubSessions(activeSessionId);
   // const tasksTable = useTable(TASK_TABLE_ID)
 
   const handleFetchAndSyncTasks = () =>
@@ -164,10 +169,13 @@ export function TasksProvider(
 
   const cancelSession = () => {
     if (!activeSessionId) throw new Error("No active session");
+    const hasCompletedSubSessions = deleteIncompleteSubSessions();
+    if (!hasCompletedSubSessions) {
+      store?.delRow(SESSION_TABLE_ID, activeSessionId);
+    }
     setActiveSessionId("");
     setActiveSubSessionId("");
-    deleteSubSessions();
-    store?.delRow(SESSION_TABLE_ID, activeSessionId);
+    setIsTimerPaused(false);
   };
 
   const toggleIsTaskPaused = () => {
