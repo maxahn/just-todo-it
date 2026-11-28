@@ -5,9 +5,9 @@ import {
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
-import { AddIcon, RemoveIcon, ChevronsRightIcon } from "@/components/ui/icon";
+import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { CheckIcon } from "lucide-react-native";
+import { CheckIcon, Plus, Minus } from "lucide-react-native";
 import { useTasksAndSessions } from "../hooks/useActiveMission";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
@@ -98,17 +98,19 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(-5)}
-            action="tertiary"
+            action="secondary"
+            variant="outline"
           >
-            <ButtonIcon as={RemoveIcon} />
+            <ButtonIcon as={Minus} />
           </Button>
           <Text className="font-bold">{estimatedDuration}m</Text>
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(5)}
-            action="tertiary"
+            action="secondary"
+            variant="outline"
           >
-            <ButtonIcon as={AddIcon} />
+            <ButtonIcon as={Plus} />
           </Button>
         </HStack>
       </HStack>
