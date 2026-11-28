@@ -120,10 +120,9 @@ describe("sumSessionsDuration", () => {
     expect(sumSessionsDuration(sessions)).toBe(60);
   });
 
-  // BUG #02: divides by 1000 on every reduce iteration instead of once at end.
-  // Correct answer is 120 seconds; bug produces 60.
-  // See .scratch/bugs/issues/02-accumulator-bug-in-sum-sessions-duration.md
-  test("multiple sessions sum correctly (bug #02: accumulator divides inside reduce)", () => {
+  // Regression guard for fixed bug #02: the reduce once divided by 1000 on
+  // every iteration instead of once at the end, producing 60 instead of 120.
+  test("multiple sessions sum correctly (milliseconds summed before converting to seconds)", () => {
     const sessions = [
       makeSession("2025-01-01T00:00:00.000Z", "2025-01-01T00:01:00.000Z"),
       makeSession("2025-01-01T00:02:00.000Z", "2025-01-01T00:03:00.000Z"),
