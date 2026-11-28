@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Preserve completed sub-sessions when cancelling a session
 

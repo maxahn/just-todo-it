@@ -158,7 +158,13 @@ export function TasksProvider(
           estimatedDuration:
             (store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") as number | undefined) ?? 25,
         });
-        finishSession();
+        if (activeSubSessionId) {
+          finishSession();
+        } else {
+          // Timer was paused — no running sub-session to finish, just clear the session
+          setActiveSessionId("");
+          setIsTimerPaused(false);
+        }
       }
       setActiveTaskId("");
       await completeTaskPromise;
