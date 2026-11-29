@@ -23,3 +23,13 @@ One continuous attempt to work on a task, from pressing "Start Task" to either c
 ## Sub-Session
 
 A single uninterrupted timer segment within a session. Pausing the timer ends the current sub-session; resuming starts a new one. Each sub-session records a start timestamp, an optional end timestamp, and a distraction count.
+
+## Active Task
+
+The single task currently selected for focus. A task can be made active without starting a session (browsing/deferring), or made active as part of starting a session. Tracked by the `activeTaskId` store value.
+_Avoid_: Mission, Active Mission, Current Mission.
+
+## Remote Source
+
+The abstracted backend that tasks are fetched from and completions are pushed to. Todoist is the only implementation today, but the app depends on the `TaskRemoteSource` interface (`fetchTasks`, `closeTask`), not on Todoist directly, so another provider or a self-hosted backend can be substituted.
+_Avoid_: API, backend (when the abstraction is meant).
