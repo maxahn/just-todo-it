@@ -14,6 +14,10 @@ export const useAndStartPersister = (store: Store) =>
     [],
     async (p) => {
       const persister = await p.load();
+      // isSyncing is a transient flag (shared via TinyBase since there is no
+      // provider). A kill mid-sync can persist it as `true`; clear it after
+      // load so a restart never shows a stuck spinner.
+      persister.getStore().setValue("isSyncing", false);
       const activeSessionId =
         (persister.getStore().getValue("activeSessionId") as string) || "";
       backfillSessionCompletionData(persister.getStore(), activeSessionId);
