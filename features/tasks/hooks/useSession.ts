@@ -1,0 +1,156 @@
+import { useState } from "react";
+import { useStore, useValue } from "tinybase/ui-react";
+import {
+  SESSION_TABLE_ID,
+  SUB_SESSION_TABLE_ID,
+  TASK_EXTRA_TABLE_ID,
+  TASK_TABLE_ID,
+} from "@/store";
+import { useDeleteIncompleteSubSessions } from "@/store/hooks/queries/useActiveSessionsQuery";
+import { remoteSource } from "@/features/tasks/remote";
+import type { TaskUpdate } from "../types";
+
+/**
+ * Session module. Owns the full Session lifecycle (GLOSSARY: "Session",
+ * "Sub-Session"). A plain hook reading TinyBase directly — no context/provider
+ * (ADR 0001).
+ *
+ * Public transitions are exactly `start`, `togglePause`, `cancel`, `complete`.
+ * The sub-session / session helpers are private to this module.
+ */
+export function useSession() {
+  const store = useStore();
+  const activeSessionId = useValue("activeSessionId") as string;
+  const activeSubSessionId = useValue("activeSubSessionId") as string;
+  const isTimerPaused = useValue("isTimerPaused") as boolean;
+  const [isCompleting, setIsCompleting] = useState(false);
+  const deleteIncompleteSubSessions =
+    useDeleteIncompleteSubSessions(activeSessionId);
+
+  // --- private store-value setters -----------------------------------------
+  const setActiveTaskId = (id: string) => store?.setValue("activeTaskId", id);
+  const setActiveSessionId = (id: string) =>
+    store?.setValue("activeSessionId", id);
+  const setActiveSubSessionId = (id: string) =>
+    store?.setValue("activeSubSessionId", id);
+  const setIsTimerPaused = (paused: boolean) =>
+    store?.setValue("isTimerPaused", paused);
+
+  // --- private helpers (NOT part of the public interface) ------------------
+  const updateTask = (id: string, update: TaskUpdate) => {
+    store?.setPartialRow(TASK_TABLE_ID, id, update);
+  };
+
+  const startSubSession = (sessionId: string) => {
+    const subSessionId = store?.addRow(SUB_SESSION_TABLE_ID, {
+      sessionId,
+      start: new Date().toISOString(),
+    });
+    if (!subSessionId) throw new Error("Failed to start sub session");
+    setActiveSubSessionId(subSessionId);
+    return subSessionId;
+  };
+
+  const startSession = (taskId: string) => {
+    const sessionId = store?.addRow(SESSION_TABLE_ID, { taskId });
+    if (!sessionId) throw new Error("Failed to start session");
+    setActiveSessionId(sessionId);
+    startSubSession(sessionId);
+    return sessionId;
+  };
+
+  const finishSubSession = () => {
+    if (!activeSubSessionId) throw new Error("No active sub session");
+    store?.setPartialRow(SUB_SESSION_TABLE_ID, activeSubSessionId, {
+      end: new Date().toISOString(),
+    });
+    setActiveSubSessionId("");
+  };
+
+  const finishSession = () => {
+    if (!activeSessionId) throw new Error("No active session");
+    if (!activeSubSessionId) throw new Error("No active sub session");
+    setActiveSessionId("");
+    finishSubSession();
+  };
+
+  // --- public transitions ---------------------------------------------------
+  /** Set the Active Task and open a Session with its first Sub-Session. */
+  const start = (taskId: string) => {
+    setActiveTaskId(taskId);
+    startSession(taskId);
+  };
+
+  /** Pause ends the current Sub-Session; resume opens a new one. */
+  const togglePause = () => {
+    if (!activeSessionId) throw new Error("No active session");
+    if (isTimerPaused) {
+      startSubSession(activeSessionId);
+      setIsTimerPaused(false);
+      return;
+    }
+    finishSubSession();
+    setIsTimerPaused(true);
+  };
+
+  /** Cancel: discard the incomplete Sub-Session, preserve any completed ones. */
+  const cancel = () => {
+    if (!activeSessionId) throw new Error("No active session");
+    const hasCompletedSubSessions = deleteIncompleteSubSessions();
+    if (!hasCompletedSubSessions) {
+      store?.delRow(SESSION_TABLE_ID, activeSessionId);
+    } else {
+      store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
+        cancelledAt: new Date().toISOString(),
+      });
+    }
+    setActiveSessionId("");
+    setActiveSubSessionId("");
+    setIsTimerPaused(false);
+  };
+
+  /**
+   * Terminal transition: mark the task completed locally, close it in the
+   * Remote Source, and finish the Session. One user action, so the Remote
+   * Source close rides along (delegated to the Remote Source interface).
+   */
+  const complete = async (id: string) => {
+    if (!id) throw new Error("No active task");
+    setIsCompleting(true);
+    try {
+      const closePromise = remoteSource.closeTask(id);
+      updateTask(id, { isCompleted: true });
+      if (activeSessionId) {
+        store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
+          completedAt: new Date().toISOString(),
+          estimatedDuration:
+            (store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") as
+              | number
+              | undefined) ?? 25,
+        });
+        if (activeSubSessionId) {
+          finishSession();
+        } else {
+          // Timer was paused — no running sub-session to finish, just clear it
+          setActiveSessionId("");
+          setIsTimerPaused(false);
+        }
+      }
+      setActiveTaskId("");
+      await closePromise;
+    } finally {
+      setIsCompleting(false);
+    }
+  };
+
+  return {
+    activeSessionId,
+    activeSubSessionId,
+    isTimerPaused,
+    isCompleting,
+    start,
+    togglePause,
+    cancel,
+    complete,
+  };
+}
