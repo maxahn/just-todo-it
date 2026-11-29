@@ -46,10 +46,10 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
-        name="player"
+        name="settings"
         options={{
-          title: "Player",
-          tabBarIcon: ({ color }) => <TabBarIcon name="user" color={color} />,
+          title: "Settings",
+          tabBarIcon: ({ color }) => <TabBarIcon name="cog" color={color} />,
         }}
       />
     </Tabs>
