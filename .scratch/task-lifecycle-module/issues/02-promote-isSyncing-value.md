@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 # Promote `isSyncing` to a TinyBase value

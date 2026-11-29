@@ -13,6 +13,7 @@ store.setValuesSchema({
   activeSessionId: { type: "string", default: "" }, // !!!!
   activeSubSessionId: { type: "string", default: "" }, // !!!!
   isTimerPaused: { type: "boolean", default: false }, // should timer be paused
+  isSyncing: { type: "boolean", default: false }, // inbound sync in flight (shared across screens)
 });
 
 store.setTablesSchema({
