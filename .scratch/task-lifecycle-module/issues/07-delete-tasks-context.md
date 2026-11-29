@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 Blocked by: 06
 
 # Delete the old TasksContext module + Mission hook + provider-based tests

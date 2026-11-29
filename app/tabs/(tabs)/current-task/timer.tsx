@@ -1,10 +1,10 @@
-import { useTasksAndSessions } from "@/features/tasks/hooks/useActiveMission";
+import { useActiveTask } from "@/features/tasks/hooks/useActiveTask";
 import TaskTimer from "@/features/tasks/components/TaskTimer";
 import { ScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 import { VStack } from "@/components/ui/vstack";
 
 export default function Timer() {
-  const { activeTaskId } = useTasksAndSessions();
+  const { activeTaskId } = useActiveTask();
 
   return (
     <ScreenWrapper>
