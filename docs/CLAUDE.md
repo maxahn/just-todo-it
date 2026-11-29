@@ -39,8 +39,8 @@ features/                   # Domain logic, grouped by feature
   configuration/            # Default config values
   tasks/
     components/             # TaskCard, MissionTask, Stopwatch, TaskTimer
-    contexts/TasksContext   # Central context — active task, sessions, CRUD, sync
-    hooks/                  # useTasksAndSessions, useCompleteTaskMutation, useTaskQuery, etc.
+    hooks/                  # useActiveTask, useSession, useSync (lifecycle, over TinyBase); useTaskQuery, etc.
+    remote/                 # TaskRemoteSource interface + TodoistRemoteSource impl (the Remote Source seam)
     types.ts                # TodoistTask, Task, TaskExtra, Session, SubSession
     utils/                  # sortTasks, formatTime, formatUnit, getPriorityColor, sumSessionsDurationMs
 
@@ -80,6 +80,7 @@ Fields: `id`, `sessionId`, `timestamp`.
 - `activeSessionId` — current work session
 - `activeSubSessionId` — current timer segment
 - `isTimerPaused` — whether timer is paused
+- `isSyncing` — whether an inbound sync is in flight (shared across screens, since there is no provider to hold it)
 
 ## Key Concepts
 
@@ -90,26 +91,28 @@ Fields: `id`, `sessionId`, `timestamp`.
 4. User sets estimated duration (stored in `tasks_extra`)
 5. User starts timer → creates a `session` and first `sub_session`
 6. Pausing → ends current `sub_session`; resuming → starts new `sub_session`
-7. Completing → marks done locally + sends POST to Todoist API, finishes session
-8. Cancelling → deletes session and all its sub-sessions, returns to task view
+7. Completing → marks done locally + closes the task in the Remote Source, finishes session
+8. Cancelling → discards the incomplete sub-session (preserving any completed ones), returns to task view
 
-### Data Sync (One-Way)
-- Todoist → Local: `syncTasksFromApi()` fetches all tasks, sorts them, and replaces the `tasks` table
-- Local → Todoist: Only task completion is synced back (POST to close task)
+Lifecycle state and actions live in three plain hooks over TinyBase, each scoped to one concern (ADR 0001): **`useActiveTask`** (selection + local metadata), **`useSession`** (`start`, `togglePause`, `cancel`, `complete`), **`useSync`** (`sync`, `isSyncing`, plus `useSyncOnMount`).
+
+### Data Sync (One-Way, behind the Remote Source seam)
+The app depends on the `TaskRemoteSource` interface (`fetchTasks`, `closeTask`), not on Todoist directly — `TodoistRemoteSource` is the only implementation today (ADR 0002).
+- Remote → Local: `useSync().sync()` calls `remoteSource.fetchTasks()` and replaces the `tasks` table (drop-and-replace)
+- Local → Remote: only task completion is pushed back, via `remoteSource.closeTask(id)` inside `useSession().complete()`
 - Local-only data: `tasks_extra`, `sessions`, `sub_sessions`, `distractions`
 
 ### Provider Tree (app/_layout.tsx)
 ```
 AuthProvider
   └─ TinyBaseProvider (store + queries)
-      └─ QueryClientProvider
-          └─ TasksProvider (TasksContext — the main state orchestrator)
-              └─ GluestackUIProvider (dark mode)
-                  └─ ThemeProvider
-                      └─ Slot (router)
+      ├─ SyncOnMount (runs the one-time startup sync via useSyncOnMount; renders null)
+      └─ GluestackUIProvider (dark mode)
+          └─ ThemeProvider
+              └─ Slot (router)
 ```
 
-`TasksProvider` is the central orchestrator — it owns session lifecycle, task CRUD, sync, and exposes everything through `useTasksAndSessions()`.
+There is deliberately **no** task-state provider (ADR 0001). Task lifecycle state is read directly from TinyBase via the `useActiveTask` / `useSession` / `useSync` hooks, so each consumer re-renders only on the values it uses. Do not "restore" a `TasksProvider`; add new shared task state as a TinyBase value instead.
 
 ## Development
 
@@ -143,10 +146,8 @@ Profiles: `development`, `develop-staging`, `staging`, `preview`, `production` �
 - Run: `npm run lint`
 
 ## Known WIP / Technical Debt
-- `console.log` left in `TasksContext.tsx` (line 185)
-- `getIsActive` always returns `false`, `getTotalSessionsDuration` returns `0`, `removeSession` is a no-op — these are stubbed out in the context
 - Task sort happens during API sync but query only filters by `isCompleted`; sort order relies on Todoist `order` field after initial sort
-- The file is named `useActiveMission.ts` but exports `useTasksAndSessions` (renamed but file not renamed)
+- `MissionTask.tsx` still carries the retired "Mission" name (cosmetic rename deferred); the hook/context "Mission" vocabulary is otherwise gone in favor of Active Task
 - `app.config.js` staging case has hardcoded "Ray Asset Tracker" app name (copy-paste from another project)
 - No tests beyond the default Jest setup
 - Two-way sync not implemented — changes to task content/priority/due date don't push back to Todoist

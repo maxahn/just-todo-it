@@ -44,4 +44,18 @@ The gate is **no NEW failures vs. baseline**, plus the manual smoke.
 - 08 update-reference-docs        — blocked by: none (doc-only; do last to match final state)
 
 ## Decisions-so-far
-(append gist + pointer as each ticket resolves)
+- 01/02: `features/tasks/remote/` holds `TaskRemoteSource` + `TodoistRemoteSource`
+  (+ `remoteSource` default). `isSyncing` added to store value schema.
+- 03/04/05: `features/tasks/hooks/{useActiveTask,useSession,useSync}.ts`.
+  Session helpers private; `complete`/`sync` go through `remoteSource`.
+  `useSyncOnMount` guards one fire via a ref.
+- 06: all consumers repointed (tasks, current-task index+timer, MissionTask,
+  TaskTimer); `_layout.tsx` drops TasksProvider, adds `<SyncOnMount/>` child
+  inside TinyBaseProvider; dead Sub-Session X button removed.
+- 07: deleted TasksContext, useActiveMission, 3 provider tests + harness.
+  `test-utils/testStore.tsx` kept (used by surviving tests).
+- 08: `docs/CLAUDE.md` provider tree, values list, lifecycle/sync prose, WIP
+  bullets all updated.
+- GATE: `tsc` has 0 NEW errors vs baseline (remaining are pre-existing gluestack
+  + `_layout.tsx` ColorValue). Tests: 5 pre-existing suites still red, 0 new
+  failures; 3 context suites removed by design.
