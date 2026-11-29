@@ -37,6 +37,5 @@ export function useSyncOnMount() {
     if (hasSynced.current) return;
     hasSynced.current = true;
     sync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
