@@ -46,7 +46,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const handleIncrementDuration = async (amount: number) => {
     try {
       if (!taskExtra) return;
-      const updatedDuration = (taskExtra.estimatedDuration || 25) + amount;
+      const updatedDuration = (taskExtra.estimatedDuration ?? 25) + amount;
       await updateTaskExtra(id, {
         estimatedDuration: updatedDuration,
       });

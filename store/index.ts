@@ -44,6 +44,7 @@ store.setTablesSchema({
     id: { type: "string" },
     taskId: { type: "string" },
     completedAt: { type: "string" },
+    cancelledAt: { type: "string" },
     estimatedDuration: { type: "number" },
     // start: { type: "string" },
     // end: { type: "string" },

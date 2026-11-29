@@ -16,6 +16,8 @@ export function backfillSessionCompletionData(
     const session = sessions[sessionId];
     // Skip if already has completedAt
     if (session.completedAt) continue;
+    // Skip cancelled sessions
+    if (session.cancelledAt) continue;
     // Skip active session
     if (sessionId === activeSessionId) continue;
 

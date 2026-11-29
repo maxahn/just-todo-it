@@ -34,6 +34,25 @@ describe("backfillSessionCompletionData", () => {
     expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(30);
   });
 
+  test("skips cancelled sessions", () => {
+    const store = makeStore();
+    store.setRow(SESSION_TABLE_ID, "s1", {
+      id: "s1",
+      taskId: "t1",
+      cancelledAt: "2025-01-01T00:10:00.000Z",
+    });
+    store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+      id: "ss1",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+      end: "2025-01-01T00:08:00.000Z",
+    });
+
+    backfillSessionCompletionData(store, "");
+
+    expect(store.getCell(SESSION_TABLE_ID, "s1", "completedAt")).toBeUndefined();
+  });
+
   test("skips the active session", () => {
     const store = makeStore();
     store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });

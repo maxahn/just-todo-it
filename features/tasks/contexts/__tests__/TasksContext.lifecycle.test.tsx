@@ -144,6 +144,30 @@ describe("cancelSession", () => {
     expect(subSessionIdsOf(store, sessionId)).toEqual([]);
   });
 
+  test("sets cancelledAt on the preserved session row", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+    await act(() => ctx().toggleIsTaskPaused()); // completes sub-session 1
+    await act(() => ctx().toggleIsTaskPaused()); // starts sub-session 2
+
+    await act(() => ctx().cancelSession());
+
+    expect(store.getCell(SESSION_TABLE_ID, sessionId, "cancelledAt")).toEqual(
+      expect.any(String),
+    );
+  });
+
+  test("does not set cancelledAt when session row is deleted (no completed sub-sessions)", async () => {
+    const { ctx, store } = await renderTasksProvider();
+    await act(() => ctx().startTask("task-1"));
+    const sessionId = store.getValue("activeSessionId") as string;
+
+    await act(() => ctx().cancelSession());
+
+    expect(store.hasRow(SESSION_TABLE_ID, sessionId)).toBe(false);
+  });
+
   test("resets isTimerPaused when cancelling a paused session", async () => {
     const { ctx, store } = await startAndPause();
     expect(ctx().isTimerPaused).toBe(true);

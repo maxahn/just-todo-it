@@ -178,6 +178,10 @@ export function TasksProvider(
     const hasCompletedSubSessions = deleteIncompleteSubSessions();
     if (!hasCompletedSubSessions) {
       store?.delRow(SESSION_TABLE_ID, activeSessionId);
+    } else {
+      store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
+        cancelledAt: new Date().toISOString(),
+      });
     }
     setActiveSessionId("");
     setActiveSubSessionId("");
@@ -200,7 +204,6 @@ export function TasksProvider(
     handleFetchAndSyncTasks();
   }, [store]);
 
-  console.log({ activeSessionId, activeSubSessionId });
   return (
     <TasksContext.Provider
       value={{
