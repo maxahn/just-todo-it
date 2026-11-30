@@ -12,7 +12,6 @@ export const queries = createQueries(store).setQueryDefinition(
   TASK_TABLE_ID,
   ({ select, where }) => {
     select("id");
-    select("order");
     where("isCompleted", false);
   },
 );
