@@ -1,19 +1,53 @@
 import { useEffect, useRef } from "react";
 import { useStore, useValue } from "tinybase/ui-react";
-import type { Row, Table } from "tinybase/store";
-import { TASK_TABLE_ID } from "@/store";
+import type { Row, Store } from "tinybase/store";
+import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
 import { remoteSource } from "@/features/tasks/remote";
+import type { TaskChangeSet } from "@/features/tasks/remote/types";
 import { fetchAndSync } from "../utils/fetchAndSync";
 
 /**
- * Sync module. Inbound fetch-and-replace through the Remote Source (ADR 0002).
+ * Apply an inbound {@link TaskChangeSet} to the local store with an upsert-only
+ * merge (ADR 0003), persisting the new Sync Token in the SAME transaction so a
+ * crash can never leave the token ahead of the data it describes.
+ *
+ * - Upsert: `setRow` into `tasks` (changed rows only; untouched rows survive).
+ * - Delete (`isDeleted`): remove the `tasks` row AND cascade-delete its
+ *   `tasks_extra` row (live metadata dies with its task). `sessions` /
+ *   `sub_sessions` / `distractions` are immutable history and are NOT touched.
+ *
+ * This never calls `setTable`: a sync may not clear or wholesale-replace the
+ * table, which is what makes "offline keeps your last-good data" a guarantee.
+ */
+export function applyChangeSet(store: Store, changeset: TaskChangeSet) {
+  store.transaction(() => {
+    for (const { task, isDeleted } of changeset.changes) {
+      if (isDeleted) {
+        store.delRow(TASK_TABLE_ID, task.id);
+        store.delRow(TASK_EXTRA_TABLE_ID, task.id);
+      } else {
+        store.setRow(TASK_TABLE_ID, task.id, task as unknown as Row);
+      }
+    }
+
+    // TICKET 04: full-sync reconcile (delete-by-absence) goes here, guarded by
+    // `changeset.isFullSync` — prune local task ids (and their tasks_extra
+    // rows) absent from `changeset.changes`. NOT implemented in ticket 03;
+    // incremental syncs delete solely via the `isDeleted` flag above.
+
+    store.setValue("syncToken", changeset.nextToken);
+  });
+}
+
+/**
+ * Sync module. Inbound, one-way, incremental sync through the Remote Source
+ * (ADR 0002/0003). Reads the persisted `syncToken` (empty → `null`, a full
+ * sync), pulls only the changes since that token, and applies the upsert-only
+ * merge + token persistence atomically. A failed pull throws before anything
+ * is written, so last-good `tasks` / `tasks_extra` / `syncToken` are preserved.
+ *
  * `isSyncing` is a shared TinyBase value so every screen that triggers or
  * observes a sync stays in step. Plain hook over TinyBase — no provider.
- *
- * NOTE (ticket 02 shim): the Remote Source seam is now `pullChanges`, but the
- * real incremental upsert/delete merge + token persistence is ticket 03. Until
- * then this keeps the old whole-table replace behavior by requesting a full
- * sync (`null` token) and rebuilding the table from the returned changes.
  */
 export function useSync() {
   const store = useStore();
@@ -22,12 +56,10 @@ export function useSync() {
   const sync = () =>
     fetchAndSync(
       async () => {
-        const { changes } = await remoteSource.pullChanges(null);
-        const rows: Table = changes.reduce((acc, { task, isDeleted }) => {
-          if (!isDeleted) acc[task.id] = task as unknown as Row;
-          return acc;
-        }, {} as Table);
-        store?.setTable(TASK_TABLE_ID, rows);
+        if (!store) return;
+        const token = (store.getValue("syncToken") as string) ?? "";
+        const changeset = await remoteSource.pullChanges(token || null);
+        applyChangeSet(store, changeset);
       },
       (v) => store?.setValue("isSyncing", v),
     );
