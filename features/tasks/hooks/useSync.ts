@@ -7,6 +7,17 @@ import type { TaskChangeSet } from "@/features/tasks/remote/types";
 import { fetchAndSync } from "../utils/fetchAndSync";
 
 /**
+ * Cascade-delete a task: remove its `tasks` row AND its `tasks_extra` row (live
+ * metadata dies with its task). This is the single place the ADR-0003 cascade
+ * rule lives. `sessions` / `sub_sessions` / `distractions` are immutable history
+ * and are NOT touched.
+ */
+function cascadeDeleteTask(store: Store, id: string) {
+  store.delRow(TASK_TABLE_ID, id);
+  store.delRow(TASK_EXTRA_TABLE_ID, id);
+}
+
+/**
  * Apply an inbound {@link TaskChangeSet} to the local store with an upsert-only
  * merge (ADR 0003), persisting the new Sync Token in the SAME transaction so a
  * crash can never leave the token ahead of the data it describes.
@@ -23,8 +34,7 @@ export function applyChangeSet(store: Store, changeset: TaskChangeSet) {
   store.transaction(() => {
     for (const { task, isDeleted } of changeset.changes) {
       if (isDeleted) {
-        store.delRow(TASK_TABLE_ID, task.id);
-        store.delRow(TASK_EXTRA_TABLE_ID, task.id);
+        cascadeDeleteTask(store, task.id);
       } else {
         store.setRow(TASK_TABLE_ID, task.id, task as unknown as Row);
       }
@@ -47,8 +57,7 @@ export function applyChangeSet(store: Store, changeset: TaskChangeSet) {
       );
       for (const id of store.getRowIds(TASK_TABLE_ID)) {
         if (!presentIds.has(id)) {
-          store.delRow(TASK_TABLE_ID, id);
-          store.delRow(TASK_EXTRA_TABLE_ID, id);
+          cascadeDeleteTask(store, id);
         }
       }
     }

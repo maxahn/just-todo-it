@@ -1,4 +1,26 @@
 export type Priority = 1 | 2 | 3 | 4;
+
+/**
+ * Todoist `due` object, shared by the REST {@link TodoistTask} and the `/sync`
+ * {@link SyncItem} (their wire shapes are identical).
+ */
+export type TodoistDue = {
+  date: string; // "2016-09-01",
+  is_recurring: boolean;
+  datetime?: string; // "2016-09-01T12:00:00.000000Z",
+  string?: string; // "tomorrow at 12",
+  timezone?: string;
+};
+
+/**
+ * Todoist `deadline` object, shared by the REST {@link TodoistTask} and the
+ * `/sync` {@link SyncItem} (their wire shapes are identical).
+ */
+export type TodoistDeadline = {
+  date: string; // "2016-09-04"
+  lang: string;
+};
+
 export type TodoistTask = {
   id: string;
   creator_id: string;
@@ -8,17 +30,8 @@ export type TodoistTask = {
   checked: boolean;
   content: string;
   description: string;
-  due: {
-    date: string; // "2016-09-01",
-    is_recurring: boolean;
-    datetime?: string; // "2016-09-01T12:00:00.000000Z",
-    string?: string; // "tomorrow at 12",
-    timezone?: string;
-  } | null;
-  deadline: {
-    date: string; // "2016-09-04"
-    lang: string;
-  } | null;
+  due: TodoistDue | null;
+  deadline: TodoistDeadline | null;
   // NOTE: Whilst duration exists in the Todoist API, it is not used in the app
   // Instead we use estimatedDuration in the TaskExtra table
   // duration: {
@@ -38,7 +51,7 @@ export type TodoistTask = {
  *
  * The `/sync` item shape diverges from the REST {@link TodoistTask}: it carries
  * `added_at` (not `created_at`), `child_order` (not `order`), plus `is_deleted`
- * and `completed_at`. {@link formatTask} is tolerant of both shapes.
+ * and `completed_at`. {@link formatTask} maps this shape into a {@link Task}.
  */
 export type SyncItem = {
   id: string;
@@ -49,17 +62,8 @@ export type SyncItem = {
   is_deleted: boolean;
   added_at: string; // ISO — the /sync analogue of created_at
   child_order: number; // the /sync analogue of order
-  due: {
-    date: string;
-    is_recurring: boolean;
-    datetime?: string;
-    string?: string;
-    timezone?: string;
-  } | null;
-  deadline: {
-    date: string;
-    lang: string;
-  } | null;
+  due: TodoistDue | null;
+  deadline: TodoistDeadline | null;
   labels?: string[];
   priority: Priority;
   project_id: string;

@@ -1,28 +1,5 @@
 import { formatTask } from "../formatTask";
-import type { SyncItem, TodoistTask } from "@/features/tasks/types";
-
-const REST_TASK: TodoistTask = {
-  id: "123",
-  creator_id: "user1",
-  created_at: "2025-01-01T00:00:00.000Z",
-  assignee_id: "assignee1",
-  assigner_id: "assigner1",
-  checked: false,
-  content: "Test task",
-  description: "A description",
-  due: {
-    date: "2025-03-15",
-    is_recurring: true,
-    timezone: "America/New_York",
-  },
-  deadline: null,
-  labels: ["work"],
-  order: 7,
-  priority: 3,
-  project_id: "proj1",
-  section_id: "sec1",
-  parent_id: null,
-};
+import type { SyncItem } from "@/features/tasks/types";
 
 const SYNC_ITEM: SyncItem = {
   id: "456",
@@ -43,24 +20,26 @@ const SYNC_ITEM: SyncItem = {
   project_id: "proj2",
   section_id: null,
   parent_id: "parent9",
+  responsible_uid: "assignee1",
+  assigned_by_uid: "assigner1",
 };
 
-test("formats a REST TodoistTask into the local Task shape", () => {
-  expect(formatTask(REST_TASK)).toEqual({
-    id: "123",
-    content: "Test task",
-    description: "A description",
-    isCompleted: false,
-    dueDate: "2025-03-15",
-    dueIsRecurring: true,
-    dueTimezone: "America/New_York",
-    priority: 3,
-    url: "https://app.todoist.com/app/task/123",
-    createdAt: "2025-01-01T00:00:00.000Z",
-    projectId: "proj1",
-    sectionId: "sec1",
-    parentId: undefined,
-    order: 7,
+test("formats a /sync item into the local Task shape", () => {
+  expect(formatTask(SYNC_ITEM)).toEqual({
+    id: "456",
+    content: "Sync task",
+    description: "From /sync",
+    isCompleted: true,
+    dueDate: "2025-04-20",
+    dueIsRecurring: false,
+    dueTimezone: "Europe/London",
+    priority: 2,
+    url: "https://app.todoist.com/app/task/456",
+    createdAt: "2025-02-01T00:00:00.000Z",
+    projectId: "proj2",
+    sectionId: undefined,
+    parentId: "parent9",
+    order: 4,
     assigneeId: "assignee1",
     assignerId: "assigner1",
   });
@@ -79,17 +58,15 @@ test("maps checked to isCompleted for a /sync item", () => {
 });
 
 test("null due produces undefined dueDate and false dueIsRecurring", () => {
-  const noDue: TodoistTask = { ...REST_TASK, due: null };
+  const noDue: SyncItem = { ...SYNC_ITEM, due: null };
   const result = formatTask(noDue);
   expect(result.dueDate).toBeUndefined();
   expect(result.dueIsRecurring).toBe(false);
 });
 
-test("null parent_id and section_id map to undefined", () => {
-  const result = formatTask(REST_TASK);
+test("null section_id and parent_id map to undefined", () => {
+  const nullRefs: SyncItem = { ...SYNC_ITEM, section_id: null, parent_id: null };
+  const result = formatTask(nullRefs);
+  expect(result.sectionId).toBeUndefined();
   expect(result.parentId).toBeUndefined();
-
-  const syncResult = formatTask(SYNC_ITEM);
-  expect(syncResult.sectionId).toBeUndefined();
-  expect(syncResult.parentId).toBe("parent9");
 });

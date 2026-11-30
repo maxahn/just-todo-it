@@ -81,7 +81,7 @@ Fields: `id`, `sessionId`, `timestamp`.
 - `activeSubSessionId` — current timer segment
 - `isTimerPaused` — whether timer is paused
 - `isSyncing` — whether an inbound sync is in flight (shared across screens, since there is no provider to hold it)
-- `syncToken` — the persisted Todoist Sync Token (cursor) returned by the last successful `/sync`. Empty means "no token yet"; the next sync then sends `"*"` for a full (first/recovery) sync. Persisted with the store so it survives restarts.
+- `syncToken` — the persisted Todoist Sync Token returned by the last successful `/sync`. Empty means "no token yet"; the next sync then sends `"*"` for a full (first/recovery) sync. Persisted with the store so it survives restarts.
 
 ## Key Concepts
 
