@@ -1,32 +1,12 @@
 import { authenticatedFetch } from "@/features/authentication/util/authenticatedFetch";
-import type { Task, TodoistTask } from "@/features/tasks/types";
+import type { TodoistTask } from "@/features/tasks/types";
+import { formatTask } from "@/store/util/formatTask";
 import { Row, Table } from "tinybase/store";
 
 type PaginatedResponse<T> = {
   results: T[];
   next_cursor: string | null;
 };
-
-function formatTask(task: TodoistTask): Task {
-  return {
-    id: task.id,
-    content: task.content,
-    description: task.description,
-    isCompleted: task.checked,
-    dueDate: task.due?.date,
-    dueIsRecurring: task.due?.is_recurring ?? false,
-    dueTimezone: task.due?.timezone,
-    priority: task.priority,
-    url: `https://app.todoist.com/app/task/${task.id}`,
-    createdAt: task.created_at,
-    projectId: task.project_id,
-    sectionId: task.section_id ?? undefined,
-    parentId: task.parent_id ?? undefined,
-    order: task.order,
-    assigneeId: task.assignee_id ?? undefined,
-    assignerId: task.assigner_id ?? undefined,
-  };
-}
 
 async function fetchAllTasks(): Promise<TodoistTask[]> {
   const allTasks: TodoistTask[] = [];

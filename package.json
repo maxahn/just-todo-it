@@ -45,6 +45,9 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.27.0",
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/html-elements": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@gluestack-ui/accordion": "^1.0.8",

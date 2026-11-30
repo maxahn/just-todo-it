@@ -5,13 +5,15 @@ import {
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
-import { AddIcon, RemoveIcon, ChevronsRightIcon } from "@/components/ui/icon";
+import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { CheckIcon } from "lucide-react-native";
-import { useTasksAndSessions } from "../hooks/useActiveMission";
+import { CheckIcon, Plus, Minus } from "lucide-react-native";
+import { useActiveTask } from "../hooks/useActiveTask";
+import { useSession } from "../hooks/useSession";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
 import { isOverdue } from "../utils/isOverdue";
+import { useRecurringTaskStats } from "../hooks/useRecurringTaskStats";
 import type { Task, TaskExtra } from "../types";
 
 type MissionTaskProps = {
@@ -26,13 +28,17 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const dueDate = task?.dueDate ? parseFromDateString(task.dueDate) : null;
   const overdue = isOverdue(dueDate);
 
-  const { isCompleting, completeTask, startTask, updateTaskExtra } =
-    useTasksAndSessions();
+  const { isCompleting, complete, start } = useSession();
+  const { updateTaskExtra } = useActiveTask();
+
+  const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
+  const recurringStats = useRecurringTaskStats(id, estimatedDuration);
+  const stats = task?.dueIsRecurring ? recurringStats : null;
 
   const handleCompleteTask = async () => {
     try {
       if (!id) throw new Error("No active task");
-      await completeTask(id);
+      await complete(id);
     } catch (error) {
       console.log({ error });
     }
@@ -41,7 +47,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const handleIncrementDuration = async (amount: number) => {
     try {
       if (!taskExtra) return;
-      const updatedDuration = (taskExtra.estimatedDuration || 25) + amount;
+      const updatedDuration = (taskExtra.estimatedDuration ?? 25) + amount;
       await updateTaskExtra(id, {
         estimatedDuration: updatedDuration,
       });
@@ -51,7 +57,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   };
 
   const handleStartTask = async () => {
-    startTask(id);
+    start(id);
   };
 
   return (
@@ -93,24 +99,36 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(-5)}
-            action="tertiary"
+            action="secondary"
+            variant="outline"
           >
-            <ButtonIcon as={RemoveIcon} />
+            <ButtonIcon as={Minus} />
           </Button>
-          <Text className="font-bold">
-            {taskExtra?.estimatedDuration
-              ? `${taskExtra?.estimatedDuration}m`
-              : "25m"}
-          </Text>
+          <Text className="font-bold">{estimatedDuration}m</Text>
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(5)}
-            action="tertiary"
+            action="secondary"
+            variant="outline"
           >
-            <ButtonIcon as={AddIcon} />
+            <ButtonIcon as={Plus} />
           </Button>
         </HStack>
       </HStack>
+      {stats ? (
+        <HStack className="justify-between items-center">
+          <Text
+            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+          >
+            Avg: {stats.avgMinutes}m
+          </Text>
+          <Text
+            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+          >
+            {stats.beatCount}/{stats.totalCount} under estimate
+          </Text>
+        </HStack>
+      ) : null}
       <HStack className="flex gap-2">
         <Button size="xl" className="flex-1" onPress={handleStartTask}>
           <ButtonText>Start Task</ButtonText>

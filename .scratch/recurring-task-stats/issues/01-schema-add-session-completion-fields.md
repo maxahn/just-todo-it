@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Add `completedAt` and `estimatedDuration` fields to Session
 

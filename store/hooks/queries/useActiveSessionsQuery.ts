@@ -101,3 +101,21 @@ export function useDeleteSubSessions(sessionId: string) {
   }
   return deleteSubSessions;
 }
+
+export function useDeleteIncompleteSubSessions(sessionId: string) {
+  const store = useStore();
+  return (): boolean => {
+    if (!store) return false;
+    let hasCompletedSubSessions = false;
+    for (const id of store.getRowIds(SUB_SESSION_TABLE_ID)) {
+      if (store.getCell(SUB_SESSION_TABLE_ID, id, "sessionId") !== sessionId)
+        continue;
+      if (store.getCell(SUB_SESSION_TABLE_ID, id, "end")) {
+        hasCompletedSubSessions = true;
+      } else {
+        store.delRow(SUB_SESSION_TABLE_ID, id);
+      }
+    }
+    return hasCompletedSubSessions;
+  };
+}

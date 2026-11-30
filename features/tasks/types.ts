@@ -33,6 +33,42 @@ export type TodoistTask = {
   parent_id: string | null;
 };
 
+/**
+ * A single `items[]` entry from Todoist's `POST /api/v1/sync` response.
+ *
+ * The `/sync` item shape diverges from the REST {@link TodoistTask}: it carries
+ * `added_at` (not `created_at`), `child_order` (not `order`), plus `is_deleted`
+ * and `completed_at`. {@link formatTask} is tolerant of both shapes.
+ */
+export type SyncItem = {
+  id: string;
+  content: string;
+  description: string;
+  checked: boolean;
+  completed_at: string | null;
+  is_deleted: boolean;
+  added_at: string; // ISO — the /sync analogue of created_at
+  child_order: number; // the /sync analogue of order
+  due: {
+    date: string;
+    is_recurring: boolean;
+    datetime?: string;
+    string?: string;
+    timezone?: string;
+  } | null;
+  deadline: {
+    date: string;
+    lang: string;
+  } | null;
+  labels?: string[];
+  priority: Priority;
+  project_id: string;
+  section_id: string | null;
+  parent_id: string | null;
+  responsible_uid?: string | null; // the /sync analogue of assignee_id
+  assigned_by_uid?: string | null; // the /sync analogue of assigner_id
+};
+
 export type Task = {
   id: string;
   createdAt: string;
@@ -70,6 +106,8 @@ export type TaskUpdate = Partial<Omit<Task, "id" | "createdAt">>;
 export type Session = {
   id: string;
   taskId: string;
+  completedAt?: string;
+  estimatedDuration?: number;
   // start: string;
   // end?: string;
   // taskCompleted?: boolean;

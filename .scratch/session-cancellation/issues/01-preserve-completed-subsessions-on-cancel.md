@@ -1,4 +1,4 @@
-Status: needs-triage
+Status: resolved
 
 # Preserve completed sub-sessions when cancelling a session
 

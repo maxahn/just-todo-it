@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { MissionTask } from "@/features/tasks/components/MissionTask";
 import { Text } from "@/components/ui/text";
-import { useTasksAndSessions } from "@/features/tasks/hooks/useActiveMission";
+import { useActiveTask } from "@/features/tasks/hooks/useActiveTask";
+import { useSession } from "@/features/tasks/hooks/useSession";
+import { useSync } from "@/features/tasks/hooks/useSync";
 import { Switch } from "@/components/ui/switch";
 import { HStack } from "@/components/ui/hstack";
 import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
@@ -15,20 +17,16 @@ export default function CurrentTask() {
   const [deferOffset, setDeferOffset] = useState(0);
   const [todayOnly, setTodayOnly] = useState(true);
   const sortedIncompleteTaskIds = useSortedIncompleteTasks();
-  const {
-    isSyncing,
-    handleFetchAndSyncTasks,
-    activeTaskId,
-    activeSessionId,
-    setActiveTaskId,
-  } = useTasksAndSessions();
+  const { activeTaskId, setActiveTask } = useActiveTask();
+  const { activeSessionId } = useSession();
+  const { isSyncing, sync } = useSync();
 
   function initializeActiveMission(offset: number = deferOffset) {
     if (!sortedIncompleteTaskIds?.length || (activeTaskId && activeSessionId)) {
       return;
     }
     const nextActiveTaskId = getNextTaskId(sortedIncompleteTaskIds, offset);
-    if (nextActiveTaskId) setActiveTaskId(nextActiveTaskId);
+    if (nextActiveTaskId) setActiveTask(nextActiveTaskId);
   }
 
   function handleDefer() {
@@ -44,7 +42,7 @@ export default function CurrentTask() {
   }, [sortedIncompleteTaskIds, todayOnly, activeTaskId]);
 
   const handleRefetchTasks = () =>
-    refetchTasks(handleFetchAndSyncTasks, initializeActiveMission);
+    refetchTasks(sync, initializeActiveMission);
 
   if (activeTaskId && activeSessionId) {
     return <Redirect href="./current-task/timer" />;

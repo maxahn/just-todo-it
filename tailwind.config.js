@@ -174,6 +174,17 @@ module.exports = {
         body: undefined,
         mono: undefined,
         roboto: ["Roboto", "sans-serif"],
+        // TempoDo design system fonts. In React Native each weight is a
+        // distinct font-family name, so map weight-specific utilities rather
+        // than relying on fontWeight to switch files.
+        jakarta: ["PlusJakartaSans_700Bold"],
+        "jakarta-semibold": ["PlusJakartaSans_600SemiBold"],
+        "jakarta-extrabold": ["PlusJakartaSans_800ExtraBold"],
+        inter: ["Inter_400Regular"],
+        "inter-medium": ["Inter_500Medium"],
+        "inter-semibold": ["Inter_600SemiBold"],
+        jetbrains: ["JetBrainsMono_500Medium"],
+        "jetbrains-bold": ["JetBrainsMono_700Bold"],
       },
       fontWeight: {
         extrablack: "950",

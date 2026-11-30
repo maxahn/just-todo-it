@@ -2,15 +2,15 @@ import { TASK_TABLE_ID } from "@/store";
 import { QUERY_ID } from "@/store/queries";
 import { compareTasksByDueDateAndPriority } from "@/features/tasks/utils/sortTasks";
 import type { Task } from "@/features/tasks/types";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueries, useResultTable } from "tinybase/ui-react";
 
 export function useIncompleteTasksQuery() {
   const queries = useQueries();
   if (!queries)
     throw new Error("Please call within a TinyBaseProvider with queries");
-  return useMemo(() => {
-    const queryId = QUERY_ID.incompleteTasks;
+  const queryId = QUERY_ID.incompleteTasks;
+  useEffect(() => {
     queries.setQueryDefinition(queryId, TASK_TABLE_ID, ({ select, where }) => {
       select("id");
       select("content");
@@ -28,8 +28,8 @@ export function useIncompleteTasksQuery() {
       select("assignerId");
       where("isCompleted", false);
     });
-    return queryId;
   }, [queries]);
+  return queryId;
 }
 
 /**

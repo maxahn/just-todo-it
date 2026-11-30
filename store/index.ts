@@ -13,6 +13,8 @@ store.setValuesSchema({
   activeSessionId: { type: "string", default: "" }, // !!!!
   activeSubSessionId: { type: "string", default: "" }, // !!!!
   isTimerPaused: { type: "boolean", default: false }, // should timer be paused
+  isSyncing: { type: "boolean", default: false }, // inbound sync in flight (shared across screens)
+  syncToken: { type: "string", default: "" }, // incremental-sync cursor; "" means no token yet -> full sync
 });
 
 store.setTablesSchema({
@@ -43,6 +45,9 @@ store.setTablesSchema({
   [SESSION_TABLE_ID]: {
     id: { type: "string" },
     taskId: { type: "string" },
+    completedAt: { type: "string" },
+    cancelledAt: { type: "string" },
+    estimatedDuration: { type: "number" },
     // start: { type: "string" },
     // end: { type: "string" },
     // distractionCount: { type: "number", default: 0 },
