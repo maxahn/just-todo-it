@@ -45,3 +45,5 @@ app-example
 *.apk
 *.tar.gz
 *.app
+# Test coverage output (regenerated; not tracked)
+coverage/
