@@ -30,10 +30,28 @@ export function applyChangeSet(store: Store, changeset: TaskChangeSet) {
       }
     }
 
-    // TICKET 04: full-sync reconcile (delete-by-absence) goes here, guarded by
-    // `changeset.isFullSync` — prune local task ids (and their tasks_extra
-    // rows) absent from `changeset.changes`. NOT implemented in ticket 03;
-    // incremental syncs delete solely via the `isDeleted` flag above.
+    // Full-sync reconcile-by-absence (ADR 0003): a full sync is an
+    // authoritative snapshot, so any local `tasks` row the payload did not
+    // mention has been deleted remotely and must be pruned (with its
+    // `tasks_extra` row — same cascade as an `isDeleted` change above). This
+    // runs AFTER the upsert loop so upserted ids are in `presentIds` and
+    // survive. An empty full sync (a genuinely empty account) prunes every
+    // local task — a successful snapshot, not an error. Incremental syncs
+    // (`isFullSync === false`) NEVER delete by absence; they delete solely via
+    // the `isDeleted` flag, so an absent id just means "unchanged".
+    if (changeset.isFullSync) {
+      const presentIds = new Set(
+        changeset.changes
+          .filter((change) => !change.isDeleted)
+          .map((change) => change.task.id),
+      );
+      for (const id of store.getRowIds(TASK_TABLE_ID)) {
+        if (!presentIds.has(id)) {
+          store.delRow(TASK_TABLE_ID, id);
+          store.delRow(TASK_EXTRA_TABLE_ID, id);
+        }
+      }
+    }
 
     store.setValue("syncToken", changeset.nextToken);
   });

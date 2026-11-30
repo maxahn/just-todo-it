@@ -150,6 +150,65 @@ test("a thrown pullChanges leaves tasks, tasks_extra, and syncToken unchanged an
   expect(store.getValue("isSyncing")).toBe(false);
 });
 
+test("a full sync prunes a local task absent from the payload and its tasks_extra, but preserves its sessions row", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  // A local task the authoritative full-sync payload will NOT mention.
+  store.setRow(TASK_TABLE_ID, "gone", makeTask("gone", { content: "Deleted remotely" }));
+  store.setRow(TASK_EXTRA_TABLE_ID, "gone", { estimatedDuration: 30 });
+  store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "gone" });
+  // A local task that IS in the payload — must survive.
+  store.setRow(TASK_TABLE_ID, "stay", makeTask("stay", { content: "stale" }));
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      isFullSync: true,
+      changes: [{ task: makeTask("stay", { content: "fresh" }), isDeleted: false }],
+    }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.hasRow(TASK_TABLE_ID, "gone")).toBe(false);
+  expect(store.hasRow(TASK_EXTRA_TABLE_ID, "gone")).toBe(false);
+  expect(store.getRow(SESSION_TABLE_ID, "s1")).toEqual({ id: "s1", taskId: "gone" });
+  expect(store.getCell(TASK_TABLE_ID, "stay", "content")).toBe("fresh");
+});
+
+test("a full sync of a genuinely empty account empties the tasks table", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  store.setRow(TASK_TABLE_ID, "a", makeTask("a"));
+  store.setRow(TASK_TABLE_ID, "b", makeTask("b"));
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({ isFullSync: true, changes: [] }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.getRowIds(TASK_TABLE_ID)).toEqual([]);
+});
+
+test("an incremental sync KEEPS local tasks absent from the partial payload", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  store.setRow(TASK_TABLE_ID, "untouched", makeTask("untouched", { content: "Keep me" }));
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      isFullSync: false,
+      changes: [{ task: makeTask("new", { content: "Brand new" }), isDeleted: false }],
+    }),
+  );
+
+  await runSync(testStore);
+
+  // Absence-based deletion must NEVER happen on an incremental sync.
+  expect(store.getCell(TASK_TABLE_ID, "untouched", "content")).toBe("Keep me");
+  expect(store.getCell(TASK_TABLE_ID, "new", "content")).toBe("Brand new");
+});
+
 test("applyChangeSet never calls setTable (upsert-only merge, no whole-table replace)", () => {
   // Pure test against a plain store (no Provider). TinyBase methods are
   // closures that capture the store and ignore `this`, so a child object that
