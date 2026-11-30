@@ -48,7 +48,7 @@ store/                      # TinyBase store setup and persistence
   index.ts                  # Store creation, table schemas, value schemas
   queries.ts                # TinyBase query definitions (incompleteTasks, etc.)
   hooks/                    # useAndStartPersister, useActiveSessionsQuery, useTasks
-  util/                     # syncTasksFromApi, fetchAndFormatTasksFromApi
+  util/                     # formatTask (Sync item → stored Task translation)
 
 components/                 # Shared components
   ui/                       # Gluestack UI primitives (button, modal, text, etc.)
@@ -81,6 +81,7 @@ Fields: `id`, `sessionId`, `timestamp`.
 - `activeSubSessionId` — current timer segment
 - `isTimerPaused` — whether timer is paused
 - `isSyncing` — whether an inbound sync is in flight (shared across screens, since there is no provider to hold it)
+- `syncToken` — the persisted Todoist Sync Token (cursor) returned by the last successful `/sync`. Empty means "no token yet"; the next sync then sends `"*"` for a full (first/recovery) sync. Persisted with the store so it survives restarts.
 
 ## Key Concepts
 
@@ -97,10 +98,17 @@ Fields: `id`, `sessionId`, `timestamp`.
 Lifecycle state and actions live in three plain hooks over TinyBase, each scoped to one concern (ADR 0001): **`useActiveTask`** (selection + local metadata), **`useSession`** (`start`, `togglePause`, `cancel`, `complete`), **`useSync`** (`sync`, `isSyncing`, plus `useSyncOnMount`).
 
 ### Data Sync (One-Way, behind the Remote Source seam)
-The app depends on the `TaskRemoteSource` interface (`fetchTasks`, `closeTask`), not on Todoist directly — `TodoistRemoteSource` is the only implementation today (ADR 0002).
-- Remote → Local: `useSync().sync()` calls `remoteSource.fetchTasks()` and replaces the `tasks` table (drop-and-replace)
+The app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`), not on Todoist directly — `TodoistRemoteSource` is the only implementation today (ADR 0002/0003).
+- Remote → Local: `useSync().sync()` reads the persisted `syncToken`, calls `remoteSource.pullChanges(sinceToken)` (sending `"*"` when the token is empty, i.e. a first or recovery full sync), and applies the returned change set with an **upsert-only, incremental** merge — it never drops and replaces the table.
+  - The merge and the new `syncToken` are written in a single `store.transaction`, so a crash can never leave the token ahead of the data it describes (`applyChangeSet` in `useSync.ts`).
+  - Upsert: changed rows are `setRow`'d into `tasks`; untouched rows survive. Deletes (`isDeleted`) remove the `tasks` row **and cascade-delete its `tasks_extra` row**; `sessions` / `sub_sessions` / `distractions` are immutable history and are never touched.
+  - A failed or offline pull throws before anything is written, so the last-good `tasks` / `tasks_extra` / `syncToken` are left intact.
+  - Incremental syncs delete solely via the per-item `isDeleted` flag. A **successful full sync** additionally reconciles by absence (local task ids missing from the full payload are pruned); this delete-by-absence happens only on a successful full sync, never on a partial/incremental one.
+  - If the server rejects a stale token (HTTP 4xx), `TodoistRemoteSource` transparently retries once with `"*"` and reports the result as a full sync; a network failure (not an `HttpError`) propagates so the caller keeps its last-good state.
 - Local → Remote: only task completion is pushed back, via `remoteSource.closeTask(id)` inside `useSession().complete()`
 - Local-only data: `tasks_extra`, `sessions`, `sub_sessions`, `distractions`
+
+**Known trade-off (stale completion):** a non-recurring task completed *outside* the app arrives in one sync with `checked = true` and is then dropped from subsequent payloads. The app upserts it once (the `isCompleted` row filter hides it) and never hears about it again. If that one sync is missed, the task lingers locally as stale-incomplete until the next full resync reconciles it away.
 
 ### Provider Tree (app/_layout.tsx)
 ```
@@ -146,7 +154,6 @@ Profiles: `development`, `develop-staging`, `staging`, `preview`, `production` �
 - Run: `npm run lint`
 
 ## Known WIP / Technical Debt
-- Task sort happens during API sync but query only filters by `isCompleted`; sort order relies on Todoist `order` field after initial sort
 - `MissionTask.tsx` still carries the retired "Mission" name (cosmetic rename deferred); the hook/context "Mission" vocabulary is otherwise gone in favor of Active Task
 - `app.config.js` staging case has hardcoded "Ray Asset Tracker" app name (copy-paste from another project)
 - No tests beyond the default Jest setup
