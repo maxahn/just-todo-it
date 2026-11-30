@@ -14,6 +14,7 @@ store.setValuesSchema({
   activeSubSessionId: { type: "string", default: "" }, // !!!!
   isTimerPaused: { type: "boolean", default: false }, // should timer be paused
   isSyncing: { type: "boolean", default: false }, // inbound sync in flight (shared across screens)
+  syncToken: { type: "string", default: "" }, // incremental-sync cursor; "" means no token yet -> full sync
 });
 
 store.setTablesSchema({
