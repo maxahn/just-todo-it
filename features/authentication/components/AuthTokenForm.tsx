@@ -3,8 +3,9 @@ import { IInputFieldProps, ToggleSecureTextField } from "@/components/ui/input";
 import { VStack } from "@/components/ui/vstack";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { setAuthToken } from "../util/getAuthToken";
+import { saveAuthTokenAndResetSync } from "../util/saveAuthToken";
 import { useState } from "react";
+import { useStore } from "tinybase/ui-react";
 import { Link } from "@/components/ui/link";
 
 interface AuthTokenFormProps extends IInputFieldProps {
@@ -17,12 +18,18 @@ export function AuthTokenForm({
   ...rest
 }: AuthTokenFormProps) {
   const [isSaving, setIsSaving] = useState(false);
+  // AuthTokenForm renders under the TinyBase provider (Auth → TinyBase), so the
+  // store is reachable here to invalidate the Sync Token on an account change.
+  const store = useStore();
 
   const handleSubmit = async () => {
     try {
       if (!value) throw new Error("Please enter a value");
       setIsSaving(true);
-      await setAuthToken(value);
+      // Persist the key and, on success, reset the Sync Token so the next
+      // sync() sends "*" and does a full sync (ticket 04 / ADR 0003). A new key
+      // means a different account, whose Sync Token is meaningless.
+      await saveAuthTokenAndResetSync(store, value);
       if (onSubmit) onSubmit();
     } catch (error: any) {
       console.log({ error });
