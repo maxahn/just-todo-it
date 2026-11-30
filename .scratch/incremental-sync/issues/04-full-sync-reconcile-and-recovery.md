@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 03
 
 # Full-sync reconcile-by-absence + recovery triggers
@@ -29,3 +29,7 @@ Two convergence mechanisms layered on top of the merge: (a) when a sync is a *fu
 ## Notes
 
 This is the only place "delete by absence" is allowed. It is what lets a token-rejection or account switch actually converge on remote deletions.
+
+## Comments
+
+- 2026-11-29 — Resolved in dbe9f21: full-sync reconcile-by-absence (gated on `isFullSync`) + `syncToken` reset on API-key change via `saveAuthTokenAndResetSync` (store-agnostic `setAuthToken` preserved).

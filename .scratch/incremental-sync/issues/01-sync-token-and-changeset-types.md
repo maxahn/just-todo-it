@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 
 # `syncToken` value + changeset types
 
@@ -29,3 +29,7 @@ Add the foundation the rest of the refactor builds on: a persisted Sync Token va
 ## Notes
 
 `syncToken` is deliberately a TinyBase value (not secure-store): it is not a secret, and keeping it in the same store/SQLite as `tasks` makes token-and-data updates atomic. See GLOSSARY "Sync Token".
+
+## Comments
+
+- 2026-11-29 — Resolved on integration branch `feat/incremental-sync`. Implemented in 9a2df5a: `syncToken` value + `TaskChange`/`TaskChangeSet` types.

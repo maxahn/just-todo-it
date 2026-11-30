@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 02, 03, 05
 
 # Retire dead code + update reference docs
@@ -21,3 +21,7 @@ Remove the drop-and-replace machinery now that nothing uses it, and update the r
 - No dangling imports; `npm run lint` and `npm run test:ci` pass.
 - `docs/CLAUDE.md` describes incremental `/sync`, the `syncToken` value, and the upsert-only invariant; stale WIP bullet removed.
 - Cross-check: GLOSSARY "Remote Source"/"Sync Token" and ADR 0002/0003 already updated (done during design) still match the shipped code.
+
+## Comments
+
+- 2026-11-29 — Resolved in 2e43c04: deleted `syncTasksFromApi`/`fetchAndFormatTasksFromApi` + obsolete tests and the orphaned old `sortByDueDateAndPriority`; `docs/CLAUDE.md` rewritten for incremental sync (banned term "cursor" removed in 1850103). README left as-is (its one-way statement stays accurate). No dangling imports.

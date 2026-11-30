@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 01, 02
 
 # Merge changeset + persist token in `useSync`
@@ -30,3 +30,7 @@ Rewrite `useSync().sync()` to drive the incremental flow: read the stored token,
 ## Notes
 
 The cascade line is the concrete expression of the domain distinction in ADR 0003: `tasks_extra` is live metadata that dies with its task; a `session` is historical record that outlives it.
+
+## Comments
+
+- 2026-11-29 — Resolved in 6f5000d: incremental upsert/delete merge + token persistence in one transaction (`applyChangeSet`), no `setTable`. Cascade deduped into `cascadeDeleteTask` (1850103).

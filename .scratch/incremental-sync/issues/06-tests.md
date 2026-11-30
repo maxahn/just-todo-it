@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 02, 03, 04, 05
 
 # Tests: adapter, merge, reconcile, sort
@@ -32,3 +32,7 @@ Cover the new behaviour and, critically, the invariants that are easy to regress
 
 - All cases above pass under `npm run test:ci`.
 - The offline-invariant test and the incremental-vs-full deletion tests are present and explicit (these are the regressions that would quietly reintroduce data loss).
+
+## Comments
+
+- 2026-11-29 — Resolved: all required cases implemented alongside their feature tickets (formatTask/pullChanges in 30f5258; merge + offline invariant + no-setTable in 6f5000d; reconcile in dbe9f21; sort in e704980). Final suite: 143 passing, all sync tests green. The only 2 failing suites (formatTime, useActiveSessionsQuery) pre-exist on the base and are unrelated to sync.

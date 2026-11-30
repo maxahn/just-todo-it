@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 01
 
 # `pullChanges` adapter over `POST /api/v1/sync`
@@ -35,3 +35,7 @@ Replace the `fetchTasks(): Table` seam method with `pullChanges(sinceToken): Tas
 ## Notes
 
 Same base URL/auth as today (`authenticatedFetch` already targets `https://api.todoist.com/api/v1`). Do not route completion through `/sync` commands — `closeTask` stays a direct POST (one-way scope).
+
+## Comments
+
+- 2026-11-29 — Resolved in 30f5258: `pullChanges` `/sync` adapter, `formatTask` extracted, `HttpError` discriminator for token-rejection vs network failure. Later simplified to `SyncItem`-only input (1850103, code-review).

@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Blocked by: 02
 
 # Read-time sort; drop the baked-in `order`
@@ -23,3 +23,7 @@ Move the due-date + priority sort out of fetch time (where it was written as `or
 ## Notes
 
 Clears the "Task sort happens during API sync" tech-debt item in `docs/CLAUDE.md` (Known WIP).
+
+## Comments
+
+- 2026-11-29 — Resolved in e704980: read-time due+priority sort over stored `Task` shape in `useSortedIncompleteTasks` (JS sort over `useResultTable`, reactive); dropped `select("order")`; `order` column kept (summary debug viewer).
