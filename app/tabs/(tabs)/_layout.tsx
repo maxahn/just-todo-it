@@ -1,13 +1,29 @@
 import React from "react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs } from "expo-router";
+import type { ColorValue } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
 
-function TabBarIcon(props: {
+function TabBarIcon({
+  color,
+  ...props
+}: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
-  color: string;
+  color: ColorValue;
 }) {
-  return <FontAwesome size={18} style={{ marginBottom: -3 }} {...props} />;
+  // React Navigation types `color` as RN's ColorValue (string | number |
+  // OpaqueColorValue | null); FontAwesome only accepts string | OpaqueColorValue,
+  // so drop the number/null cases it can't handle.
+  const iconColor =
+    color == null || typeof color === "number" ? undefined : color;
+  return (
+    <FontAwesome
+      size={18}
+      style={{ marginBottom: -3 }}
+      color={iconColor}
+      {...props}
+    />
+  );
 }
 
 export default function TabLayout() {
@@ -17,6 +33,13 @@ export default function TabLayout() {
         header: () => <AppHeader />,
       }}
     >
+      <Tabs.Screen
+        name="today"
+        options={{
+          title: "Today",
+          tabBarIcon: ({ color }) => <TabBarIcon name="list" color={color} />,
+        }}
+      />
       <Tabs.Screen
         name="tasks"
         options={{
