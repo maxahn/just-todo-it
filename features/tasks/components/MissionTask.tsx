@@ -8,7 +8,8 @@ import { HStack } from "@/components/ui/hstack";
 import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { CheckIcon, Plus, Minus } from "lucide-react-native";
-import { useTasksAndSessions } from "../hooks/useActiveMission";
+import { useActiveTask } from "../hooks/useActiveTask";
+import { useSession } from "../hooks/useSession";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
 import { isOverdue } from "../utils/isOverdue";
@@ -27,8 +28,8 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const dueDate = task?.dueDate ? parseFromDateString(task.dueDate) : null;
   const overdue = isOverdue(dueDate);
 
-  const { isCompleting, completeTask, startTask, updateTaskExtra } =
-    useTasksAndSessions();
+  const { isCompleting, complete, start } = useSession();
+  const { updateTaskExtra } = useActiveTask();
 
   const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
@@ -37,7 +38,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const handleCompleteTask = async () => {
     try {
       if (!id) throw new Error("No active task");
-      await completeTask(id);
+      await complete(id);
     } catch (error) {
       console.log({ error });
     }
@@ -56,7 +57,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   };
 
   const handleStartTask = async () => {
-    startTask(id);
+    start(id);
   };
 
   return (

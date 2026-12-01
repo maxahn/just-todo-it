@@ -31,7 +31,7 @@ import AuthProvider from "../features/authentication/contexts/AuthProvider";
 import { store } from "@/store";
 import { queries } from "@/store/queries";
 import { useAndStartPersister } from "@/store/hooks/useAndStartPersister";
-import { TasksProvider } from "@/features/tasks/contexts/TasksContext";
+import { useSyncOnMount } from "@/features/tasks/hooks/useSync";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -86,16 +86,23 @@ function RootLayoutNav() {
   return (
     <AuthProvider>
       <TinyBaseProvider store={store} queries={queries}>
-        <TasksProvider>
-            <GluestackUIProvider mode={"light"}>
-              <ThemeProvider
-                value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-              >
-                <Slot />
-              </ThemeProvider>
-            </GluestackUIProvider>
-          </TasksProvider>
+        <SyncOnMount />
+        <GluestackUIProvider mode={"light"}>
+          <ThemeProvider
+            value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+          >
+            <Slot />
+          </ThemeProvider>
+        </GluestackUIProvider>
       </TinyBaseProvider>
     </AuthProvider>
   );
+}
+
+// Runs the one-time startup sync. Must live inside TinyBaseProvider so the sync
+// hook has store context. Renders nothing. Replaces the former TasksProvider
+// mount effect (ADR 0001).
+function SyncOnMount() {
+  useSyncOnMount();
+  return null;
 }

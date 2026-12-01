@@ -23,3 +23,18 @@ One continuous attempt to work on a task, from pressing "Start Task" to either c
 ## Sub-Session
 
 A single uninterrupted timer segment within a session. Pausing the timer ends the current sub-session; resuming starts a new one. Each sub-session records a start timestamp, an optional end timestamp, and a distraction count.
+
+## Active Task
+
+The single task currently selected for focus. A task can be made active without starting a session (browsing/deferring), or made active as part of starting a session. Tracked by the `activeTaskId` store value.
+_Avoid_: Mission, Active Mission, Current Mission.
+
+## Sync Token
+
+An opaque cursor returned by the Todoist `/sync` endpoint that marks "everything up to here has been seen." The app persists it and sends it on the next sync to receive only what changed since; the literal `*` requests a full sync. A token the server rejects (invalid/expired) forces a fresh full sync.
+_Avoid_: cursor (that term is already used for `/tasks` REST pagination, which is a different thing).
+
+## Remote Source
+
+The abstracted backend that task changes are pulled from and completions are pushed to. Todoist is the only implementation today, but the app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`), not on Todoist directly, so another provider or a self-hosted backend can be substituted. `pullChanges(sinceToken)` returns a changeset (upserts, deletions, a next Sync Token, and whether the server did a full sync), not a full table; the caller owns persisting the token and merging into the store.
+_Avoid_: API, backend (when the abstraction is meant).

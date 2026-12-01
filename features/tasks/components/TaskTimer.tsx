@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { useTasksAndSessions } from "../hooks/useActiveMission";
+import { useActiveTask } from "../hooks/useActiveTask";
+import { useSession } from "../hooks/useSession";
 import Stopwatch from "./Stopwatch";
 import { HStack } from "@/components/ui/hstack";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
   ChevronUp,
   PauseIcon,
   PlayIcon,
-  X,
 } from "lucide-react-native";
 import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
 import { parseISO } from "date-fns";
@@ -34,15 +34,7 @@ import { useActiveSubSessionsQuery } from "@/store/hooks/queries/useActiveSessio
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import { Redirect } from "expo-router";
 
-function SubSessionRow({
-  item,
-  index,
-  removeSession,
-}: {
-  item: string;
-  index: number;
-  removeSession: (index: number) => void;
-}) {
+function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
   const { start, end } = subSession;
   return (
@@ -62,17 +54,6 @@ function SubSessionRow({
             {formatSession([start, end || null])}
           </Text>
         </VStack>
-        <Button
-          size="sm"
-          variant="link"
-          className="rounded-full p-2"
-          action="secondary"
-          onPress={() => {
-            removeSession(index);
-          }}
-        >
-          <ButtonIcon as={X} />
-        </Button>
       </HStack>
     </Card>
   );
@@ -95,13 +76,12 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const [offset, setOffset] = useState(0);
   const {
     isTimerPaused,
-    completeTask,
-    toggleIsTaskPaused,
+    complete,
+    togglePause,
     activeSessionId,
-    removeSession,
-    cancelSession,
-    activeTaskId,
-  } = useTasksAndSessions();
+    cancel,
+  } = useSession();
+  const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
   const subSessionsTable = useResultTable(subSessionsQueryId);
@@ -111,14 +91,14 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const handleCompleteTask = async () => {
     try {
       if (!id) throw new Error("No active task");
-      await completeTask(id);
+      await complete(id);
     } catch (error) {
       console.log({ error });
     }
   };
 
   const handleCancelSession = () => {
-    cancelSession();
+    cancel();
   };
 
   useEffect(() => {
@@ -145,7 +125,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
         offset={offset}
         estimatedSeconds={estimatedSeconds}
         isPaused={isTimerPaused}
-        onToggleIsPaused={toggleIsTaskPaused}
+        onToggleIsPaused={togglePause}
         hideControls
       />
 
@@ -154,7 +134,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
           size="lg"
           action="negative"
           className="rounded-full w-16 h-16"
-          onPress={toggleIsTaskPaused}
+          onPress={togglePause}
         >
           <ButtonIcon
             className="w-7 h-7"
@@ -192,13 +172,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             inverted
             keyExtractor={(item) => item}
             contentContainerStyle={{ gap: 8 }}
-            renderItem={({ item, index }) => (
-              <SubSessionRow
-                item={item}
-                index={index}
-                removeSession={removeSession}
-              />
-            )}
+            renderItem={({ item }) => <SubSessionRow item={item} />}
           />
         ) : null}
         <Button
