@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { TaskCard } from "@/features/tasks/components/TaskCard";
 import { useSortedIncompleteTasks } from "@/store/hooks/queries/useTasks";
 
-export default function TasksListScreen() {
+export default function TodayScreen() {
   const sortedTaskIds = useSortedIncompleteTasks();
 
   const { setActiveTask } = useActiveTask();
@@ -26,10 +26,7 @@ export default function TasksListScreen() {
         data={sortedTaskIds}
         ItemSeparatorComponent={() => <Box className="h-2" />}
         refreshControl={
-          <RefreshControl
-            refreshing={isSyncing}
-            onRefresh={sync}
-          />
+          <RefreshControl refreshing={isSyncing} onRefresh={sync} />
         }
         renderItem={({ item: id }) => (
           <TaskCard id={id} onPressAction={() => handleSetActiveTask(id)} />

@@ -1,7 +1,7 @@
 export async function refetchTasks(
   syncFn: () => Promise<void>,
-  initFn: () => void,
+  initFn?: () => void,
 ) {
   await syncFn();
-  initFn();
+  initFn?.();
 }

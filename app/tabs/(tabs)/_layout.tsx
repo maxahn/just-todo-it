@@ -1,5 +1,5 @@
 import React from "react";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
+import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
@@ -8,7 +8,7 @@ function TabBarIcon({
   color,
   ...props
 }: {
-  name: React.ComponentProps<typeof FontAwesome>["name"];
+  name: React.ComponentProps<typeof FontAwesome6>["name"];
   color: ColorValue;
 }) {
   // React Navigation types `color` as RN's ColorValue (string | number |
@@ -17,7 +17,7 @@ function TabBarIcon({
   const iconColor =
     color == null || typeof color === "number" ? undefined : color;
   return (
-    <FontAwesome
+    <FontAwesome6
       size={18}
       style={{ marginBottom: -3 }}
       color={iconColor}
@@ -37,14 +37,18 @@ export default function TabLayout() {
         name="today"
         options={{
           title: "Today",
-          tabBarIcon: ({ color }) => <TabBarIcon name="list" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon name="list-check" color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="tasks"
         options={{
           title: "Tasks",
-          tabBarIcon: ({ color }) => <TabBarIcon name="list" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon name="list-check" color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -61,7 +65,7 @@ export default function TabLayout() {
         options={{
           title: "Summary",
           tabBarIcon: ({ color }) => (
-            <TabBarIcon name="bar-chart-o" color={color} />
+            <TabBarIcon name="chart-simple" color={color} />
           ),
         }}
       />
@@ -70,7 +74,7 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: "Settings",
-          tabBarIcon: ({ color }) => <TabBarIcon name="cog" color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="gear" color={color} />,
         }}
       />
     </Tabs>

@@ -3,6 +3,7 @@ import { HStack } from "@/components/ui/hstack";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { Clock } from "lucide-react-native";
+import { ProgressBar } from "./ProgressBar";
 
 export interface MetricWell {
   heading: string;
@@ -33,7 +34,6 @@ export function MetricCard({
   targetLabel,
   className = "",
 }: MetricCardProps) {
-  const pct = Math.max(0, Math.min(100, progressPct));
   return (
     <VStack
       space="md"
@@ -74,28 +74,11 @@ export function MetricCard({
         ))}
       </HStack>
 
-      <VStack space="xs">
-        <Box className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-          <Box
-            className="h-full rounded-full bg-indigo-600"
-            style={{ width: `${pct}%` }}
-          />
-        </Box>
-        <HStack className="justify-between">
-          {progressCaption ? (
-            <Text className="font-jetbrains text-[11px] text-emerald-700">
-              {progressCaption}
-            </Text>
-          ) : (
-            <Box />
-          )}
-          {targetLabel ? (
-            <Text className="font-jetbrains text-[11px] text-slate-500">
-              {targetLabel}
-            </Text>
-          ) : null}
-        </HStack>
-      </VStack>
+      <ProgressBar
+        progressPct={progressPct}
+        progressCaption={progressCaption}
+        targetLabel={targetLabel}
+      />
     </VStack>
   );
 }

@@ -8,3 +8,4 @@ export { TaskStateCard } from "./TaskStateCard";
 export { InsightCallout } from "./InsightCallout";
 export { MetricCard } from "./MetricCard";
 export type { MetricWell } from "./MetricCard";
+export { ProgressBar } from "./ProgressBar";
