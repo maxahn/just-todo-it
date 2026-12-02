@@ -63,8 +63,8 @@ util/                       # Date formatting, localStorage helpers
 ### `tasks` — Todoist tasks synced from API
 Rows keyed by Todoist task ID. Fields: `id`, `content`, `description`, `priority` (1-4, 4 is highest in Todoist), `dueDate`, `dueIsRecurring`, `dueString`, `order`, `isCompleted`, `createdAt`, `projectId`, `sectionId`, `url`, etc.
 
-### `tasks_extra` — Local-only task metadata
-Rows keyed by task ID. Fields: `estimatedDuration` (minutes, default 25), `anxietyLevel`, `difficulty`. These are user-entered and do not sync back to Todoist.
+### `tasks_extra` — Task metadata (mostly local)
+Rows keyed by task ID. Fields: `estimatedDuration` (minutes, **optional — no default**; absent means "no estimate"), `anxietyLevel`, `difficulty`. `anxietyLevel` and `difficulty` are user-entered and local-only. `estimatedDuration` is the exception: it is **two-way synced** with the task's native Todoist duration — pull overwrites/clears it, and in-app edits push back (ADR 0004).
 
 ### `sessions` — Work sessions
 One session = one continuous attempt to work on a task. Fields: `id`, `taskId`.
@@ -98,15 +98,15 @@ Fields: `id`, `sessionId`, `timestamp`.
 Lifecycle state and actions live in three plain hooks over TinyBase, each scoped to one concern (ADR 0001): **`useActiveTask`** (selection + local metadata), **`useSession`** (`start`, `togglePause`, `cancel`, `complete`), **`useSync`** (`sync`, `isSyncing`, plus `useSyncOnMount`).
 
 ### Data Sync (One-Way, behind the Remote Source seam)
-The app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`), not on Todoist directly — `TodoistRemoteSource` is the only implementation today (ADR 0002/0003).
+The app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`, `reopenTask`, `updateTaskDuration`), not on Todoist directly — `TodoistRemoteSource` is the only implementation today (ADR 0002/0003/0004).
 - Remote → Local: `useSync().sync()` reads the persisted `syncToken`, calls `remoteSource.pullChanges(sinceToken)` (sending `"*"` when the token is empty, i.e. a first or recovery full sync), and applies the returned change set with an **upsert-only, incremental** merge — it never drops and replaces the table.
   - The merge and the new `syncToken` are written in a single `store.transaction`, so a crash can never leave the token ahead of the data it describes (`applyChangeSet` in `useSync.ts`).
   - Upsert: changed rows are `setRow`'d into `tasks`; untouched rows survive. Deletes (`isDeleted`) remove the `tasks` row **and cascade-delete its `tasks_extra` row**; `sessions` / `sub_sessions` / `distractions` are immutable history and are never touched.
   - A failed or offline pull throws before anything is written, so the last-good `tasks` / `tasks_extra` / `syncToken` are left intact.
   - Incremental syncs delete solely via the per-item `isDeleted` flag. A **successful full sync** additionally reconciles by absence (local task ids missing from the full payload are pruned); this delete-by-absence happens only on a successful full sync, never on a partial/incremental one.
   - If the server rejects a stale token (HTTP 4xx), `TodoistRemoteSource` transparently retries once with `"*"` and reports the result as a full sync; a network failure (not an `HttpError`) propagates so the caller keeps its last-good state.
-- Local → Remote: only task completion is pushed back, via `remoteSource.closeTask(id)` inside `useSession().complete()`
-- Local-only data: `tasks_extra`, `sessions`, `sub_sessions`, `distractions`
+- Local → Remote: task completion is pushed back via `remoteSource.closeTask(id)` inside `useSession().complete()`; and the **estimated duration** is pushed back via `remoteSource.updateTaskDuration(id, minutes | null)` from `useActiveTask().setEstimatedDuration` — an immediate, fire-and-forget POST (local write first, rejection logged, never reverted), the duration-only firing of ADR 0002's deferred outbound engine (ADR 0004). No other field is pushed.
+- Local-only data: `anxietyLevel` / `difficulty` on `tasks_extra`, `sessions`, `sub_sessions`, `distractions` (`tasks_extra.estimatedDuration` is the exception — it syncs back)
 
 **Known trade-off (stale completion):** a non-recurring task completed *outside* the app arrives in one sync with `checked = true` and is then dropped from subsequent payloads. The app upserts it once (the `isCompleted` row filter hides it) and never hears about it again. If that one sync is missed, the task lingers locally as stale-incomplete until the next full resync reconciles it away.
 
@@ -157,4 +157,4 @@ Profiles: `development`, `develop-staging`, `staging`, `preview`, `production` �
 - `MissionTask.tsx` still carries the retired "Mission" name (cosmetic rename deferred); the hook/context "Mission" vocabulary is otherwise gone in favor of Active Task
 - `app.config.js` staging case has hardcoded "Ray Asset Tracker" app name (copy-paste from another project)
 - No tests beyond the default Jest setup
-- Two-way sync not implemented — changes to task content/priority/due date don't push back to Todoist
+- Two-way sync is done **for duration only** — the estimated duration now mirrors Todoist's native duration both ways (ADR 0004). General two-way sync is still deferred (ADR 0002): changes to task content/priority/due date don't push back to Todoist, and there is no outbound mutation queue / offline retry (an estimate edited offline isn't retried and is overwritten by the next mount-pull).
