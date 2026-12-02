@@ -1,5 +1,6 @@
 import { useStore, useValue } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID } from "@/store";
+import { remoteSource } from "@/features/tasks/remote";
 import type { TaskExtraUpdate } from "../types";
 
 /**
@@ -19,10 +20,38 @@ export function useActiveTask() {
     store?.setValue("activeTaskId", id);
   };
 
-  /** Edit the local-only metadata of a task (e.g. Estimated Duration). */
+  /**
+   * Edit the local-only metadata of a task (anxietyLevel/difficulty). Local
+   * only — does NOT hit the network. Estimated Duration write-back lives in
+   * `setEstimatedDuration`.
+   */
   const updateTaskExtra = (id: string, update: TaskExtraUpdate) => {
     store?.setPartialRow(TASK_EXTRA_TABLE_ID, id, update);
   };
 
-  return { activeTaskId, setActiveTask, updateTaskExtra };
+  /**
+   * Set (or clear with `null`) a task's Estimated Duration. Writes locally
+   * first, then fires the duration write-back at the Remote Source
+   * fire-and-forget — the same style as `closeTask`. A rejected POST is logged
+   * and never thrown or reverted; the local value is kept (ADR 0004).
+   */
+  const setEstimatedDuration = (id: string, minutes: number | null) => {
+    if (minutes === null) {
+      store?.delCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration");
+    } else {
+      store?.setPartialRow(TASK_EXTRA_TABLE_ID, id, {
+        estimatedDuration: minutes,
+      });
+    }
+    remoteSource.updateTaskDuration(id, minutes).catch((error) => {
+      console.error("Failed to write back task duration", error);
+    });
+  };
+
+  return {
+    activeTaskId,
+    setActiveTask,
+    updateTaskExtra,
+    setEstimatedDuration,
+  };
 }

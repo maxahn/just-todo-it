@@ -91,4 +91,12 @@ export const TodoistRemoteSource: TaskRemoteSource = {
   async reopenTask(id: string): Promise<void> {
     await authenticatedPost(`/tasks/${id}/reopen`);
   },
+
+  async updateTaskDuration(id: string, minutes: number | null): Promise<void> {
+    const body =
+      minutes === null
+        ? JSON.stringify({ duration: null })
+        : JSON.stringify({ duration: minutes, duration_unit: "minute" });
+    await authenticatedPost(`/tasks/${id}`, { body });
+  },
 };
