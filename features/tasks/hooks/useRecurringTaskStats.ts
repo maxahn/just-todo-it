@@ -18,7 +18,7 @@ import type { Session, SubSession } from "../types";
  */
 export function useRecurringTaskStats(
   taskId: string,
-  estimatedDurationMinutes: number,
+  estimatedDurationMinutes: number | undefined,
 ): RecurringTaskStats | null {
   const store = useStore();
 

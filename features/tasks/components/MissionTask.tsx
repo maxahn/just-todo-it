@@ -32,7 +32,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const { setEstimatedDuration } = useActiveTask();
 
   const estimatedDuration = taskExtra?.estimatedDuration;
-  const recurringStats = useRecurringTaskStats(id, estimatedDuration ?? 0);
+  const recurringStats = useRecurringTaskStats(id, estimatedDuration);
   const stats = task?.dueIsRecurring ? recurringStats : null;
 
   const handleCompleteTask = async () => {
@@ -114,15 +114,23 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
       {stats ? (
         <HStack className="justify-between items-center">
           <Text
-            className={`font-bold ${stats.avgMinutes <= (estimatedDuration ?? 0) ? "text-success-500" : "text-warning-500"}`}
+            className={`font-bold ${
+              estimatedDuration != null
+                ? stats.avgMinutes <= estimatedDuration
+                  ? "text-success-500"
+                  : "text-warning-500"
+                : ""
+            }`}
           >
             Avg: {stats.avgMinutes}m
           </Text>
-          <Text
-            className={`font-bold ${stats.avgMinutes <= (estimatedDuration ?? 0) ? "text-success-500" : "text-warning-500"}`}
-          >
-            {stats.beatCount}/{stats.totalCount} under estimate
-          </Text>
+          {stats.beatCount != null ? (
+            <Text
+              className={`font-bold ${estimatedDuration != null && stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+            >
+              {stats.beatCount}/{stats.totalCount} under estimate
+            </Text>
+          ) : null}
         </HStack>
       ) : null}
       <HStack className="flex gap-2">
