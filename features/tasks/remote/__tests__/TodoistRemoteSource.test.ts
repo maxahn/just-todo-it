@@ -147,3 +147,19 @@ test("propagates a network failure without retrying", async () => {
   );
   expect(mockPost).toHaveBeenCalledTimes(1);
 });
+
+test("closeTask posts to the task's close endpoint", async () => {
+  mockPost.mockResolvedValueOnce(undefined);
+
+  await TodoistRemoteSource.closeTask("task-42");
+
+  expect(mockPost).toHaveBeenCalledWith("/tasks/task-42/close");
+});
+
+test("reopenTask posts to the task's reopen endpoint", async () => {
+  mockPost.mockResolvedValueOnce(undefined);
+
+  await TodoistRemoteSource.reopenTask("task-42");
+
+  expect(mockPost).toHaveBeenCalledWith("/tasks/task-42/reopen");
+});

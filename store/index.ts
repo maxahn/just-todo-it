@@ -22,6 +22,7 @@ store.setTablesSchema({
     id: { type: "string" },
     createdAt: { type: "string" },
     isCompleted: { type: "boolean" },
+    completedAt: { type: "string" },
     content: { type: "string" },
     description: { type: "string" },
     dueDate: { type: "string" }, //YYYY-MM-dd

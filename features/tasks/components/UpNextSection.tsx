@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HStack } from "@/components/ui/hstack";
 import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
@@ -18,10 +18,15 @@ export function UpNextSection() {
   const [activeFilter, setActiveFilter] = useState<DateFilter>("today");
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const taskIds = useFilteredIncompleteTasks(activeFilter);
+  const firstTaskId = taskIds[0];
 
   const handleToggleExpand = (id: string) => {
     setExpandedTaskId((prev) => (prev === id ? null : id));
   };
+
+  useEffect(() => {
+    setExpandedTaskId(firstTaskId);
+  }, [firstTaskId]);
 
   return (
     <VStack className="gap-3">
@@ -33,9 +38,7 @@ export function UpNextSection() {
             key={key}
             onPress={() => setActiveFilter(key)}
             className={`rounded-full px-3 py-1.5 ${
-              activeFilter === key
-                ? "bg-primary-500"
-                : "bg-background-200"
+              activeFilter === key ? "bg-primary-500" : "bg-background-200"
             }`}
           >
             <Text
@@ -53,7 +56,10 @@ export function UpNextSection() {
 
       {taskIds.length === 0 ? (
         <Text className="text-center text-typography-400 py-8">
-          No tasks due {activeFilter === "today" ? "today" : `in the next ${activeFilter === "3days" ? "3 days" : "week"}`}
+          No tasks due{" "}
+          {activeFilter === "today"
+            ? "today"
+            : `in the next ${activeFilter === "3days" ? "3 days" : "week"}`}
         </Text>
       ) : (
         <VStack className="gap-2">

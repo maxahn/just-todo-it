@@ -2,16 +2,27 @@ import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
+import { Button, ButtonIcon } from "@/components/ui/button";
 import { TASK_TABLE_ID } from "@/store";
 import { useRow } from "tinybase/ui-react";
 import { useCompletedTodayTasks, useTaskTimeSpent } from "@/store/hooks/queries/useDashboard";
+import { useSession } from "../hooks/useSession";
 import { formatDurationSeconds } from "../utils/formatDuration";
-import { Check } from "lucide-react-native";
+import { Check, Undo2 } from "lucide-react-native";
 import type { Task } from "../types";
 
 function CompletedTaskRow({ id }: { id: string }) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const timeSpentSeconds = useTaskTimeSpent(id);
+  const { reopen, isReopening } = useSession();
+
+  const handleUndo = async () => {
+    try {
+      await reopen(id);
+    } catch (error) {
+      console.log({ error });
+    }
+  };
 
   return (
     <Card className="p-3">
@@ -25,6 +36,15 @@ function CompletedTaskRow({ id }: { id: string }) {
             {formatDurationSeconds(timeSpentSeconds)}
           </Text>
         ) : null}
+        <Button
+          variant="link"
+          action="secondary"
+          onPress={handleUndo}
+          isDisabled={isReopening}
+          accessibilityLabel="Undo completion"
+        >
+          <ButtonIcon as={Undo2} />
+        </Button>
       </HStack>
     </Card>
   );

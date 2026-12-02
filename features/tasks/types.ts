@@ -77,6 +77,7 @@ export type Task = {
   id: string;
   createdAt: string;
   isCompleted: boolean;
+  completedAt?: string;
   content: string;
   description: string;
   dueDate?: string; //YYYY-MM-dd

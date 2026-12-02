@@ -87,4 +87,8 @@ export const TodoistRemoteSource: TaskRemoteSource = {
   async closeTask(id: string): Promise<void> {
     await authenticatedPost(`/tasks/${id}/close`);
   },
+
+  async reopenTask(id: string): Promise<void> {
+    await authenticatedPost(`/tasks/${id}/reopen`);
+  },
 };

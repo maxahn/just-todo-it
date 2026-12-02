@@ -15,8 +15,8 @@ import type { TaskUpdate } from "../types";
  * "Sub-Session"). A plain hook reading TinyBase directly — no context/provider
  * (ADR 0001).
  *
- * Public transitions are exactly `start`, `togglePause`, `cancel`, `complete`.
- * The sub-session / session helpers are private to this module.
+ * Public transitions are exactly `start`, `togglePause`, `cancel`, `complete`,
+ * `reopen`. The sub-session / session helpers are private to this module.
  */
 export function useSession() {
   const store = useStore();
@@ -24,6 +24,7 @@ export function useSession() {
   const activeSubSessionId = useValue("activeSubSessionId") as string;
   const isTimerPaused = useValue("isTimerPaused") as boolean;
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isReopening, setIsReopening] = useState(false);
   const deleteIncompleteSubSessions =
     useDeleteIncompleteSubSessions(activeSessionId);
 
@@ -119,7 +120,10 @@ export function useSession() {
     setIsCompleting(true);
     try {
       const closePromise = remoteSource.closeTask(id);
-      updateTask(id, { isCompleted: true });
+      updateTask(id, {
+        isCompleted: true,
+        completedAt: new Date().toISOString(),
+      });
       if (activeSessionId) {
         store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
           completedAt: new Date().toISOString(),
@@ -143,14 +147,42 @@ export function useSession() {
     }
   };
 
+  /**
+   * Reverse a completion: reopen the task in the Remote Source, mark it
+   * incomplete, and drop the completion timestamps. Any recorded Session time
+   * is preserved — only `completedAt` is cleared from the task's Sessions, so
+   * the task leaves "Completed Today" while its Sub-Sessions remain.
+   */
+  const reopen = async (id: string) => {
+    if (!id) throw new Error("No task");
+    setIsReopening(true);
+    try {
+      const reopenPromise = remoteSource.reopenTask(id);
+      updateTask(id, { isCompleted: false });
+      store?.delCell(TASK_TABLE_ID, id, "completedAt");
+      const sessions = store?.getTable(SESSION_TABLE_ID) ?? {};
+      for (const sessionId in sessions) {
+        const session = sessions[sessionId];
+        if (session.taskId === id && session.completedAt) {
+          store?.delCell(SESSION_TABLE_ID, sessionId, "completedAt");
+        }
+      }
+      await reopenPromise;
+    } finally {
+      setIsReopening(false);
+    }
+  };
+
   return {
     activeSessionId,
     activeSubSessionId,
     isTimerPaused,
     isCompleting,
+    isReopening,
     start,
     togglePause,
     cancel,
     complete,
+    reopen,
   };
 }

@@ -18,4 +18,7 @@ export interface TaskRemoteSource {
 
   /** Outbound completion: close/complete the task in the remote source. */
   closeTask(id: string): Promise<void>;
+
+  /** Outbound reversal: reopen a previously closed task in the remote source. */
+  reopenTask(id: string): Promise<void>;
 }

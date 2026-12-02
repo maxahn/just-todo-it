@@ -71,11 +71,15 @@ export function useCompletedTodayTasks(): string[] {
         completedTaskIds.add(session.taskId as string);
       }
     }
-    // Also check tasks marked complete today that may not have sessions
+    // Also include tasks completed today without a session (e.g. marked
+    // complete directly). Session-based completions are already captured above;
+    // the Set dedupes any overlap.
     for (const id in tasks) {
       const task = tasks[id];
-      if (task.isCompleted && completedTaskIds.has(id)) continue;
-      // Tasks completed via session are already captured above
+      if (!task.isCompleted || !task.completedAt) continue;
+      if (isToday(parseISO(task.completedAt as string))) {
+        completedTaskIds.add(id);
+      }
     }
     return Array.from(completedTaskIds);
   }, [sessions, tasks]);

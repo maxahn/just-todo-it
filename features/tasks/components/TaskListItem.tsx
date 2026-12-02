@@ -20,7 +20,13 @@ import {
   formatDurationMinutes,
   formatDurationSeconds,
 } from "../utils/formatDuration";
-import { Play, Check, Clock } from "lucide-react-native";
+import {
+  Play,
+  Check,
+  Clock,
+  ChevronDown,
+  ChevronLeft,
+} from "lucide-react-native";
 import { FlexibleDurationInput } from "./FlexibleDurationInput";
 import type { Task, TaskExtra } from "../types";
 
@@ -81,6 +87,7 @@ export function TaskListItem({
               </HStack>
             </HStack>
           </VStack>
+          {isExpanded ? <ChevronDown /> : <ChevronLeft />}
         </HStack>
       </Pressable>
 

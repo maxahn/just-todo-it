@@ -12,7 +12,7 @@ import type { Task } from "@/features/tasks/types";
 import { applyChangeSet, useSync } from "../useSync";
 
 jest.mock("@/features/tasks/remote", () => ({
-  remoteSource: { pullChanges: jest.fn(), closeTask: jest.fn() },
+  remoteSource: { pullChanges: jest.fn(), closeTask: jest.fn(), reopenTask: jest.fn() },
 }));
 
 const mockPullChanges = remoteSource.pullChanges as jest.MockedFunction<
