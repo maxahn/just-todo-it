@@ -1,4 +1,4 @@
-import { formatTask } from "../formatTask";
+import { formatTask, todoistDurationToMinutes } from "../formatTask";
 import type { SyncItem } from "@/features/tasks/types";
 
 const SYNC_ITEM: SyncItem = {
@@ -69,4 +69,22 @@ test("null section_id and parent_id map to undefined", () => {
   const result = formatTask(nullRefs);
   expect(result.sectionId).toBeUndefined();
   expect(result.parentId).toBeUndefined();
+});
+
+describe("todoistDurationToMinutes", () => {
+  test("returns null for a null duration", () => {
+    expect(todoistDurationToMinutes(null)).toBeNull();
+  });
+
+  test("returns null for an undefined duration", () => {
+    expect(todoistDurationToMinutes(undefined)).toBeNull();
+  });
+
+  test("returns the amount as-is for a minute unit", () => {
+    expect(todoistDurationToMinutes({ amount: 15, unit: "minute" })).toBe(15);
+  });
+
+  test("expands a day unit to minutes (amount * 1440)", () => {
+    expect(todoistDurationToMinutes({ amount: 1, unit: "day" })).toBe(1440);
+  });
 });

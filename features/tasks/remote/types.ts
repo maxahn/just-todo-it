@@ -10,6 +10,16 @@ import type { Task } from "@/features/tasks/types";
 export type TaskChange = {
   task: Task;
   isDeleted: boolean;
+  /**
+   * The task's estimated duration in whole minutes, as pulled from Todoist.
+   * Three states:
+   * - a `number` sets the local estimate to that value;
+   * - `null` clears the local estimate (Todoist has no duration);
+   * - `undefined` leaves the existing local estimate untouched (only
+   *   hand-built changes are `undefined`; `/sync`-derived changes always set
+   *   a `number` or `null`).
+   */
+  estimatedDurationMinutes?: number | null;
 };
 
 /**

@@ -97,7 +97,11 @@ test("maps items to upsert changes and returns the next token", async () => {
   expect(result.nextToken).toBe("tok-2");
   expect(result.isFullSync).toBe(false);
   expect(result.changes).toEqual([
-    { task: expect.objectContaining({ id: "item1" }), isDeleted: false },
+    {
+      task: expect.objectContaining({ id: "item1" }),
+      isDeleted: false,
+      estimatedDurationMinutes: null,
+    },
   ]);
 });
 
@@ -111,8 +115,36 @@ test("maps a deleted item to a change with isDeleted true", async () => {
   const result = await TodoistRemoteSource.pullChanges("abc");
 
   expect(result.changes).toEqual([
-    { task: expect.objectContaining({ id: "gone" }), isDeleted: true },
+    {
+      task: expect.objectContaining({ id: "gone" }),
+      isDeleted: true,
+      estimatedDurationMinutes: null,
+    },
   ]);
+});
+
+test("maps a minute duration to estimatedDurationMinutes", async () => {
+  mockPost.mockResolvedValueOnce(
+    syncResponse({
+      items: [{ ...SYNC_ITEM, duration: { amount: 15, unit: "minute" } }],
+    }),
+  );
+
+  const result = await TodoistRemoteSource.pullChanges("abc");
+
+  expect(result.changes[0].estimatedDurationMinutes).toBe(15);
+});
+
+test("expands a day duration to estimatedDurationMinutes", async () => {
+  mockPost.mockResolvedValueOnce(
+    syncResponse({
+      items: [{ ...SYNC_ITEM, duration: { amount: 1, unit: "day" } }],
+    }),
+  );
+
+  const result = await TodoistRemoteSource.pullChanges("abc");
+
+  expect(result.changes[0].estimatedDurationMinutes).toBe(1440);
 });
 
 test("reports isFullSync true when the server returns full_sync", async () => {

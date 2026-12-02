@@ -64,6 +64,7 @@ export type SyncItem = {
   child_order: number; // the /sync analogue of order
   due: TodoistDue | null;
   deadline: TodoistDeadline | null;
+  duration?: { amount: number; unit: "minute" | "day" } | null;
   labels?: string[];
   priority: Priority;
   project_id: string;
