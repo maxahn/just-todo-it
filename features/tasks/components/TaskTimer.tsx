@@ -59,9 +59,8 @@ function SubSessionRow({ item }: { item: string }) {
   );
 }
 
-const DEFAULT_ESTIMATE_SECONDS = 25 * 60;
 function getEstimateSeconds(duration: number | undefined) {
-  return duration ? duration * 60 : DEFAULT_ESTIMATE_SECONDS;
+  return duration !== undefined ? duration * 60 : undefined;
 }
 
 interface TaskTimerProps {

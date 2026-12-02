@@ -10,7 +10,7 @@ type StopwatchProps = {
   offset?: number;
   isPaused: boolean;
   onToggleIsPaused: () => void;
-  estimatedSeconds: number;
+  estimatedSeconds?: number;
   hideControls?: boolean;
 };
 
@@ -21,24 +21,27 @@ export default function Stopwatch({
   offset = 0,
   hideControls = false,
 }: StopwatchProps) {
-  const [secondsRemaining, setSecondsRemaining] = useState(
-    estimatedSeconds + offset,
-  );
+  // With an estimate we count DOWN from `estimatedSeconds + offset`;
+  // without one we count UP from `0:00` (elapsed = `-offset`).
+  const hasEstimate = estimatedSeconds !== undefined;
+  const initialSeconds = hasEstimate ? estimatedSeconds + offset : -offset;
+
+  const [secondsRemaining, setSecondsRemaining] = useState(initialSeconds);
 
   useEffect(() => {
     const countdownTimer = setInterval(() => {
       if (isPaused) return;
-      setSecondsRemaining((prev) => prev - 1);
+      setSecondsRemaining((prev) => (hasEstimate ? prev - 1 : prev + 1));
     }, 1000);
     return () => clearInterval(countdownTimer);
-  }, [isPaused]);
+  }, [isPaused, hasEstimate]);
 
   // On Android, timer pauses when app goes to background
   // So this re-syncs when app is active again
   useEffect(() => {
     console.log({ estimatedSeconds, offset });
-    setSecondsRemaining(estimatedSeconds + offset);
-  }, [estimatedSeconds, offset]);
+    setSecondsRemaining(initialSeconds);
+  }, [initialSeconds]);
 
   return (
     <VStack className="flex justify-center gap-3">
@@ -47,9 +50,11 @@ export default function Stopwatch({
           {secondsRemaining < 0 ? "-" : ""}
           {secondsToFormattedTime(Math.abs(secondsRemaining))}
         </Text>
-        <Text className="text-center">
-          Estimated: {secondsToFormattedTime(estimatedSeconds)}
-        </Text>
+        {hasEstimate ? (
+          <Text className="text-center">
+            Estimated: {secondsToFormattedTime(estimatedSeconds)}
+          </Text>
+        ) : null}
       </VStack>
       <HStack className="flex justify-center">
         {!hideControls ? (
