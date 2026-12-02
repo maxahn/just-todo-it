@@ -20,13 +20,12 @@ import {
   formatDurationMinutes,
   formatDurationSeconds,
 } from "../utils/formatDuration";
-import {
-  Play,
-  Check,
-  Clock,
-  ChevronDown,
-  ChevronLeft,
-} from "lucide-react-native";
+import { Play, Check, Clock, ChevronLeft } from "lucide-react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { FlexibleDurationInput } from "./FlexibleDurationInput";
 import type { Task, TaskExtra } from "../types";
 
@@ -43,15 +42,22 @@ export function TaskListItem({
 }: TaskListItemProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
-  const { updateTaskExtra } = useActiveTask();
+  const { setEstimatedDuration } = useActiveTask();
   const { isCompleting, complete, start } = useSession();
   const timeSpentSeconds = useTaskTimeSpent(id);
 
   const dueDate = task?.dueDate ? parseFromDateString(task.dueDate) : null;
   const overdue = isOverdue(dueDate);
-  const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
+  const estimatedDuration = taskExtra?.estimatedDuration;
   const priorityBorderClass = getPriorityBorderClass(task.priority);
   const hasTimeSpent = timeSpentSeconds > 0;
+
+  const chevronRotation = useDerivedValue(() =>
+    withTiming(isExpanded ? -90 : 0, { duration: 150 }),
+  );
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${chevronRotation.value}deg` }],
+  }));
 
   const handleStartTimer = () => start(id);
 
@@ -79,15 +85,19 @@ export function TaskListItem({
                   {getHumanReadableDate(task.dueDate)}
                 </Text>
               ) : null}
-              <HStack className="items-center gap-1">
-                <Clock size={12} color="#64748b" />
-                <Text className="text-sm text-typography-500">
-                  {formatDurationMinutes(estimatedDuration)}
-                </Text>
-              </HStack>
+              {estimatedDuration != null ? (
+                <HStack className="items-center gap-1">
+                  <Clock size={12} color="#64748b" />
+                  <Text className="text-sm text-typography-500">
+                    {formatDurationMinutes(estimatedDuration)}
+                  </Text>
+                </HStack>
+              ) : null}
             </HStack>
           </VStack>
-          {isExpanded ? <ChevronDown /> : <ChevronLeft />}
+          <Animated.View style={chevronStyle}>
+            <ChevronLeft />
+          </Animated.View>
         </HStack>
       </Pressable>
 
@@ -97,20 +107,41 @@ export function TaskListItem({
             <HStack className="items-center justify-between">
               <Text className="text-sm text-typography-500">Time worked</Text>
               <Text className="text-sm font-bold">
-                {formatDurationSeconds(timeSpentSeconds)} /{" "}
-                {formatDurationMinutes(estimatedDuration)}
+                {formatDurationSeconds(timeSpentSeconds)}
+                {estimatedDuration != null
+                  ? ` / ${formatDurationMinutes(estimatedDuration)}`
+                  : ""}
               </Text>
             </HStack>
           ) : null}
 
           <VStack className="gap-1.5">
             <Text className="text-sm text-typography-500">Estimate</Text>
-            <FlexibleDurationInput
-              value={estimatedDuration}
-              onChange={(mins) =>
-                updateTaskExtra(id, { estimatedDuration: mins })
-              }
-            />
+            {estimatedDuration != null ? (
+              <VStack className="gap-1.5">
+                <FlexibleDurationInput
+                  value={estimatedDuration}
+                  onChange={(mins) => setEstimatedDuration(id, mins)}
+                />
+                <Button
+                  size="sm"
+                  variant="link"
+                  action="secondary"
+                  onPress={() => setEstimatedDuration(id, null)}
+                >
+                  <ButtonText>Remove estimate</ButtonText>
+                </Button>
+              </VStack>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                action="secondary"
+                onPress={() => setEstimatedDuration(id, 25)}
+              >
+                <ButtonText>Add estimate</ButtonText>
+              </Button>
+            )}
           </VStack>
 
           <VStack className="gap-2 pt-1">
