@@ -8,7 +8,7 @@ import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 import { AuthTokenForm } from "@/features/authentication/components/AuthTokenForm";
 import { getAuthToken } from "@/features/authentication/util/getAuthToken";
 import { useRouter } from "expo-router";
-import { ChevronRight, LayoutGrid } from "lucide-react-native";
+import { ChevronRight, Database, LayoutGrid } from "lucide-react-native";
 import { useEffect, useState } from "react";
 
 export default function Settings() {
@@ -45,6 +45,29 @@ export default function Settings() {
                 </Text>
                 <Text className="text-xs text-typography-500">
                   Browse the TempoDo design system
+                </Text>
+              </VStack>
+            </HStack>
+            <ChevronRight size={20} color="#94a3b8" />
+          </HStack>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/tabs/(tabs)/settings/database")}
+          className="rounded-2xl border border-outline-100 bg-background-0 p-4"
+        >
+          <HStack className="items-center justify-between">
+            <HStack space="md" className="items-center">
+              <Box className="h-9 w-9 items-center justify-center rounded-xl bg-amber-50">
+                <Database size={18} color="#d97706" />
+              </Box>
+              <VStack>
+                <Text className="font-jakarta-semibold text-base text-typography-900">
+                  Database Inspector
+                </Text>
+                <Text className="text-xs text-typography-500">
+                  View raw store contents
                 </Text>
               </VStack>
             </HStack>
