@@ -10,11 +10,16 @@ One completion cycle of a recurring task. Each time a recurring task is complete
 
 ## Estimated Duration
 
-The user's pre-session prediction of how long a task will take, in minutes. Stored in `tasks_extra` as the current estimate, and snapshotted on the Session record at completion time for historical reference.
+How long a task is expected to take, in minutes. **Optional** — a task may have no estimate at all, in which case the focus timer counts up from `0:00` instead of down from a target. The estimate is a two-way mirror of the task's Todoist [Duration]: pull overwrites it with Todoist's value (or clears it), and editing it in the app pushes back to Todoist (ADR 0004). Stored on `tasks_extra` as the current estimate, and snapshotted on the Session record at completion time for historical reference.
+_Avoid_: implying a default (there is none — absent means "no estimate").
+
+## Duration
+
+Todoist's native per-task duration field, expressed as an amount plus a unit (`"minute"` or `"day"`). The app converts it to whole minutes at the sync boundary — a `"day"` value expands to `amount * 1440` — and stores only minutes, so what it writes back is always in minutes. The local [Estimated Duration] is this value mirrored both ways (ADR 0004).
 
 ## Beat Rate
 
-The fraction of past occurrences where the completion time was less than or equal to the current estimated duration. Expressed as a fraction (e.g., "3/5 under estimate"), not a percentage.
+The fraction of past occurrences where the completion time was less than or equal to the current estimated duration. Expressed as a fraction (e.g., "3/5 under estimate"), not a percentage. **Undefined when a task has no [Estimated Duration]** — with nothing to beat, the stat is not computed and not shown (the average completion time still is).
 
 ## Session
 
@@ -36,5 +41,5 @@ _Avoid_: cursor (that term is already used for `/tasks` REST pagination, which i
 
 ## Remote Source
 
-The abstracted backend that task changes are pulled from and completions are pushed to. Todoist is the only implementation today, but the app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`), not on Todoist directly, so another provider or a self-hosted backend can be substituted. `pullChanges(sinceToken)` returns a changeset (upserts, deletions, a next Sync Token, and whether the server did a full sync), not a full table; the caller owns persisting the token and merging into the store.
+The abstracted backend that task changes are pulled from and completions are pushed to. Todoist is the only implementation today, but the app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`), not on Todoist directly, so another provider or a self-hosted backend can be substituted. Its operations are `pullChanges`, `closeTask`, `reopenTask`, and `updateTaskDuration` (the one outbound field write, added by ADR 0004). `pullChanges(sinceToken)` returns a changeset (upserts, deletions, a next Sync Token, and whether the server did a full sync), not a full table; the caller owns persisting the token and merging into the store.
 _Avoid_: API, backend (when the abstraction is meant).
