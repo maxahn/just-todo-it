@@ -52,6 +52,24 @@ describe("computeRecurringTaskStats", () => {
     expect(result).toEqual({ avgMinutes: 10, beatCount: 3, totalCount: 5 });
   });
 
+  describe("missing estimate", () => {
+    test("no estimate returns avg/total with beatCount null", () => {
+      // avg = (120 + 360) / 2 / 60 = 4m, no estimate => no beat rate
+      const result = computeRecurringTaskStats([120, 360]);
+      expect(result).toEqual({ avgMinutes: 4, beatCount: null, totalCount: 2 });
+    });
+
+    test("explicit undefined estimate returns beatCount null, no NaN", () => {
+      const result = computeRecurringTaskStats([600], undefined);
+      expect(result).toEqual({ avgMinutes: 10, beatCount: null, totalCount: 1 });
+      expect(Number.isNaN(result!.beatCount as number)).toBe(false);
+    });
+
+    test("empty array still returns null even without estimate", () => {
+      expect(computeRecurringTaskStats([])).toBeNull();
+    });
+  });
+
   describe("edge cases", () => {
     test("half-minute rounding: 90s averages to 2m (Math.round rounds 1.5 up)", () => {
       // 90s / 60 = 1.5 → Math.round(1.5) = 2
