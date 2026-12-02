@@ -3,7 +3,7 @@ import {
 } from "@/features/authentication/util/authenticatedPost";
 import { HttpError } from "@/features/authentication/util/authenticatedFetch";
 import type { SyncItem } from "@/features/tasks/types";
-import { formatTask } from "@/store/util/formatTask";
+import { formatTask, todoistDurationToMinutes } from "@/store/util/formatTask";
 import type { TaskChangeSet } from "./types";
 import type { TaskRemoteSource } from "./TaskRemoteSource";
 
@@ -56,6 +56,7 @@ function toChangeSet(
     changes: response.items.map((item) => ({
       task: formatTask(item),
       isDeleted: item.is_deleted === true,
+      estimatedDurationMinutes: todoistDurationToMinutes(item.duration),
     })),
     nextToken: response.sync_token,
     isFullSync,
