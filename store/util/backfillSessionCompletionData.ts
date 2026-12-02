@@ -5,6 +5,25 @@ import {
   TASK_EXTRA_TABLE_ID,
 } from "@/store";
 
+/**
+ * Build a Session completion partial-row. Snapshots the estimate as-is: when
+ * the task has no estimate the `estimatedDuration` cell is omitted entirely,
+ * never written as a fabricated default. Single source for this shape, shared
+ * by live completion (`useSession.complete`) and the backfill below.
+ */
+export function buildSessionCompletionUpdate(
+  completedAt: string,
+  estimatedDuration: number | undefined,
+): { completedAt: string; estimatedDuration?: number } {
+  const update: { completedAt: string; estimatedDuration?: number } = {
+    completedAt,
+  };
+  if (estimatedDuration !== undefined) {
+    update.estimatedDuration = estimatedDuration;
+  }
+  return update;
+}
+
 export function backfillSessionCompletionData(
   store: Store,
   activeSessionId: string,
@@ -45,12 +64,10 @@ export function backfillSessionCompletionData(
       "estimatedDuration",
     ) as number | undefined;
 
-    const update: { completedAt: string; estimatedDuration?: number } = {
-      completedAt: latestEnd,
-    };
-    if (estimatedDuration !== undefined) {
-      update.estimatedDuration = estimatedDuration;
-    }
-    store.setPartialRow(SESSION_TABLE_ID, sessionId, update);
+    store.setPartialRow(
+      SESSION_TABLE_ID,
+      sessionId,
+      buildSessionCompletionUpdate(latestEnd, estimatedDuration),
+    );
   }
 }

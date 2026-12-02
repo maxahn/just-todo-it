@@ -7,6 +7,7 @@ import {
   TASK_TABLE_ID,
 } from "@/store";
 import { useDeleteIncompleteSubSessions } from "@/store/hooks/queries/useActiveSessionsQuery";
+import { buildSessionCompletionUpdate } from "@/store/util/backfillSessionCompletionData";
 import { remoteSource } from "@/features/tasks/remote";
 import type { TaskUpdate } from "../types";
 
@@ -131,12 +132,14 @@ export function useSession() {
           id,
           "estimatedDuration",
         ) as number | undefined;
-        const sessionUpdate: { completedAt: string; estimatedDuration?: number } =
-          { completedAt: new Date().toISOString() };
-        if (estimatedDuration !== undefined) {
-          sessionUpdate.estimatedDuration = estimatedDuration;
-        }
-        store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, sessionUpdate);
+        store?.setPartialRow(
+          SESSION_TABLE_ID,
+          activeSessionId,
+          buildSessionCompletionUpdate(
+            new Date().toISOString(),
+            estimatedDuration,
+          ),
+        );
         if (activeSubSessionId) {
           finishSession();
         } else {

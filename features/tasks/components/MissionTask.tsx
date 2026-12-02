@@ -34,6 +34,14 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const estimatedDuration = taskExtra?.estimatedDuration;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
   const stats = task?.dueIsRecurring ? recurringStats : null;
+  // Single source for the avg/beat color: success when under estimate,
+  // warning when over, and no color when there is no estimate to judge against.
+  const avgColor =
+    estimatedDuration != null && stats
+      ? stats.avgMinutes <= estimatedDuration
+        ? "text-success-500"
+        : "text-warning-500"
+      : "";
 
   const handleCompleteTask = async () => {
     try {
@@ -113,21 +121,11 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
       </HStack>
       {stats ? (
         <HStack className="justify-between items-center">
-          <Text
-            className={`font-bold ${
-              estimatedDuration != null
-                ? stats.avgMinutes <= estimatedDuration
-                  ? "text-success-500"
-                  : "text-warning-500"
-                : ""
-            }`}
-          >
+          <Text className={`font-bold ${avgColor}`}>
             Avg: {stats.avgMinutes}m
           </Text>
           {stats.beatCount != null ? (
-            <Text
-              className={`font-bold ${estimatedDuration != null && stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
-            >
+            <Text className={`font-bold ${avgColor}`}>
               {stats.beatCount}/{stats.totalCount} under estimate
             </Text>
           ) : null}
