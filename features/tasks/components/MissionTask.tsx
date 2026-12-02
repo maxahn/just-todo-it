@@ -29,10 +29,10 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   const overdue = isOverdue(dueDate);
 
   const { isCompleting, complete, start } = useSession();
-  const { updateTaskExtra } = useActiveTask();
+  const { setEstimatedDuration } = useActiveTask();
 
-  const estimatedDuration = taskExtra?.estimatedDuration ?? 25;
-  const recurringStats = useRecurringTaskStats(id, estimatedDuration);
+  const estimatedDuration = taskExtra?.estimatedDuration;
+  const recurringStats = useRecurringTaskStats(id, estimatedDuration ?? 0);
   const stats = task?.dueIsRecurring ? recurringStats : null;
 
   const handleCompleteTask = async () => {
@@ -44,16 +44,10 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
     }
   };
 
-  const handleIncrementDuration = async (amount: number) => {
-    try {
-      if (!taskExtra) return;
-      const updatedDuration = (taskExtra.estimatedDuration ?? 25) + amount;
-      await updateTaskExtra(id, {
-        estimatedDuration: updatedDuration,
-      });
-    } catch (error) {
-      console.log({ error });
-    }
+  const handleIncrementDuration = (amount: number) => {
+    // Nudges start from 0 when there is no estimate; nudging to <= 0 clears it.
+    const next = (estimatedDuration ?? 0) + amount;
+    setEstimatedDuration(id, next <= 0 ? null : next);
   };
 
   const handleStartTask = async () => {
@@ -104,7 +98,9 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           >
             <ButtonIcon as={Minus} />
           </Button>
-          <Text className="font-bold">{estimatedDuration}m</Text>
+          <Text className="font-bold">
+            {estimatedDuration != null ? `${estimatedDuration}m` : "Not set"}
+          </Text>
           <Button
             className="rounded-full w-1"
             onPress={() => handleIncrementDuration(5)}
@@ -118,12 +114,12 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
       {stats ? (
         <HStack className="justify-between items-center">
           <Text
-            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+            className={`font-bold ${stats.avgMinutes <= (estimatedDuration ?? 0) ? "text-success-500" : "text-warning-500"}`}
           >
             Avg: {stats.avgMinutes}m
           </Text>
           <Text
-            className={`font-bold ${stats.avgMinutes <= estimatedDuration ? "text-success-500" : "text-warning-500"}`}
+            className={`font-bold ${stats.avgMinutes <= (estimatedDuration ?? 0) ? "text-success-500" : "text-warning-500"}`}
           >
             {stats.beatCount}/{stats.totalCount} under estimate
           </Text>

@@ -125,13 +125,18 @@ export function useSession() {
         completedAt: new Date().toISOString(),
       });
       if (activeSessionId) {
-        store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, {
-          completedAt: new Date().toISOString(),
-          estimatedDuration:
-            (store?.getCell(TASK_EXTRA_TABLE_ID, id, "estimatedDuration") as
-              | number
-              | undefined) ?? 25,
-        });
+        // Snapshot the estimate as-is; omit the cell when the task has none.
+        const estimatedDuration = store?.getCell(
+          TASK_EXTRA_TABLE_ID,
+          id,
+          "estimatedDuration",
+        ) as number | undefined;
+        const sessionUpdate: { completedAt: string; estimatedDuration?: number } =
+          { completedAt: new Date().toISOString() };
+        if (estimatedDuration !== undefined) {
+          sessionUpdate.estimatedDuration = estimatedDuration;
+        }
+        store?.setPartialRow(SESSION_TABLE_ID, activeSessionId, sessionUpdate);
         if (activeSubSessionId) {
           finishSession();
         } else {

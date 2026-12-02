@@ -122,7 +122,7 @@ describe("backfillSessionCompletionData", () => {
     expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(45);
   });
 
-  test("defaults estimatedDuration to 25 when no tasks_extra row exists", () => {
+  test("completes the session but records no estimatedDuration when no tasks_extra row exists", () => {
     const store = makeStore();
     store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
     store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
@@ -134,7 +134,12 @@ describe("backfillSessionCompletionData", () => {
 
     backfillSessionCompletionData(store, "");
 
-    expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(25);
+    expect(store.getCell(SESSION_TABLE_ID, "s1", "completedAt")).toBe(
+      "2025-01-01T00:10:00.000Z",
+    );
+    expect(
+      store.hasCell(SESSION_TABLE_ID, "s1", "estimatedDuration"),
+    ).toBe(false);
   });
 
   test("is idempotent — running twice produces the same result", () => {
@@ -263,7 +268,7 @@ describe("backfillSessionCompletionData", () => {
       expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(0);
     });
 
-    test("session with taskId pointing to deleted task defaults estimatedDuration to 25", () => {
+    test("session with taskId pointing to deleted task completes but records no estimatedDuration", () => {
       const store = makeStore();
       store.setRow(SESSION_TABLE_ID, "s1", {
         id: "s1",
@@ -278,9 +283,12 @@ describe("backfillSessionCompletionData", () => {
 
       backfillSessionCompletionData(store, "");
 
-      expect(store.getCell(SESSION_TABLE_ID, "s1", "estimatedDuration")).toBe(
-        25,
+      expect(store.getCell(SESSION_TABLE_ID, "s1", "completedAt")).toBe(
+        "2025-01-01T00:10:00.000Z",
       );
+      expect(
+        store.hasCell(SESSION_TABLE_ID, "s1", "estimatedDuration"),
+      ).toBe(false);
     });
   });
 });

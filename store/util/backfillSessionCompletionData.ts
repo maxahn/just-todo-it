@@ -36,16 +36,21 @@ export function backfillSessionCompletionData(
     }
     if (!latestEnd) continue;
 
-    // Get estimated duration from tasks_extra
+    // Snapshot the estimate from tasks_extra as-is. No estimate -> omit the
+    // cell entirely (no fabricated default).
     const taskId = session.taskId as string;
-    const estimatedDuration =
-      (store.getCell(TASK_EXTRA_TABLE_ID, taskId, "estimatedDuration") as
-        | number
-        | undefined) ?? 25;
+    const estimatedDuration = store.getCell(
+      TASK_EXTRA_TABLE_ID,
+      taskId,
+      "estimatedDuration",
+    ) as number | undefined;
 
-    store.setPartialRow(SESSION_TABLE_ID, sessionId, {
+    const update: { completedAt: string; estimatedDuration?: number } = {
       completedAt: latestEnd,
-      estimatedDuration,
-    });
+    };
+    if (estimatedDuration !== undefined) {
+      update.estimatedDuration = estimatedDuration;
+    }
+    store.setPartialRow(SESSION_TABLE_ID, sessionId, update);
   }
 }

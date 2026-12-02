@@ -257,13 +257,11 @@ test("a null estimatedDurationMinutes clears estimatedDuration but preserves oth
 
   await runSync(testStore);
 
-  // `delCell` removes the stored override. (A schema default of 25 still
-  // backs this cell until ticket 04 drops it, so the observable result is
-  // "no longer the stored 50" rather than a hard absence; either way the
-  // user's old estimate is gone.)
-  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).not.toBe(
-    50,
-  );
+  // `delCell` removes the stored override entirely — with no schema default
+  // backing the cell, the estimate is hard-absent, not reverted to a fallback.
+  expect(
+    store.hasCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration"),
+  ).toBe(false);
   expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "anxietyLevel")).toBe(3);
 });
 
