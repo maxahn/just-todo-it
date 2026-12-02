@@ -100,7 +100,7 @@ export type Task = {
 };
 
 export type TaskExtra = {
-  estimatedDuration: number; // in minutes
+  estimatedDuration?: number; // in minutes; absent means "no estimate"
   anxietyLevel: number;
   difficulty: number;
 };

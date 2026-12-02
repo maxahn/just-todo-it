@@ -39,7 +39,7 @@ store.setTablesSchema({
     url: { type: "string" },
   },
   [TASK_EXTRA_TABLE_ID]: {
-    estimatedDuration: { type: "number", default: 25 }, // in minutes
+    estimatedDuration: { type: "number" }, // in minutes; absent means "no estimate"
     anxietyLevel: { type: "number" },
     difficulty: { type: "number" },
   },
