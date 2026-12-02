@@ -195,3 +195,23 @@ test("reopenTask posts to the task's reopen endpoint", async () => {
 
   expect(mockPost).toHaveBeenCalledWith("/tasks/task-42/reopen");
 });
+
+test("updateTaskDuration posts the duration in minutes to the task endpoint", async () => {
+  mockPost.mockResolvedValueOnce(undefined);
+
+  await TodoistRemoteSource.updateTaskDuration("task-42", 30);
+
+  expect(mockPost).toHaveBeenCalledWith("/tasks/task-42", {
+    body: JSON.stringify({ duration: 30, duration_unit: "minute" }),
+  });
+});
+
+test("updateTaskDuration posts a null duration to clear the estimate", async () => {
+  mockPost.mockResolvedValueOnce(undefined);
+
+  await TodoistRemoteSource.updateTaskDuration("task-42", null);
+
+  expect(mockPost).toHaveBeenCalledWith("/tasks/task-42", {
+    body: JSON.stringify({ duration: null }),
+  });
+});

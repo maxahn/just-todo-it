@@ -21,4 +21,12 @@ export interface TaskRemoteSource {
 
   /** Outbound reversal: reopen a previously closed task in the remote source. */
   reopenTask(id: string): Promise<void>;
+
+  /**
+   * Outbound write-back: set the task's native duration (in minutes) in the
+   * remote source, or clear it with `null`. The app only stores minutes, so
+   * the unit written is always "minute". See ADR 0004 and the spec's
+   * write-back section.
+   */
+  updateTaskDuration(id: string, minutes: number | null): Promise<void>;
 }
