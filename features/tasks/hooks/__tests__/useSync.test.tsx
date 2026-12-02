@@ -214,6 +214,81 @@ test("an incremental sync KEEPS local tasks absent from the partial payload", as
   expect(store.getCell(TASK_TABLE_ID, "new", "content")).toBe("Brand new");
 });
 
+test("a numeric estimatedDurationMinutes writes tasks_extra.estimatedDuration", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      changes: [
+        {
+          task: makeTask("t1"),
+          isDeleted: false,
+          estimatedDurationMinutes: 15,
+        },
+      ],
+    }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).toBe(15);
+});
+
+test("a null estimatedDurationMinutes clears estimatedDuration but preserves other tasks_extra cells", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  store.setRow(TASK_EXTRA_TABLE_ID, "t1", {
+    estimatedDuration: 50,
+    anxietyLevel: 3,
+  });
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      changes: [
+        {
+          task: makeTask("t1"),
+          isDeleted: false,
+          estimatedDurationMinutes: null,
+        },
+      ],
+    }),
+  );
+
+  await runSync(testStore);
+
+  // `delCell` removes the stored override. (A schema default of 25 still
+  // backs this cell until ticket 04 drops it, so the observable result is
+  // "no longer the stored 50" rather than a hard absence; either way the
+  // user's old estimate is gone.)
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).not.toBe(
+    50,
+  );
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "anxietyLevel")).toBe(3);
+});
+
+test("an undefined estimatedDurationMinutes leaves an existing estimate untouched", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  store.setRow(TASK_EXTRA_TABLE_ID, "t1", { estimatedDuration: 42 });
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      changes: [
+        {
+          task: makeTask("t1"),
+          isDeleted: false,
+          estimatedDurationMinutes: undefined,
+        },
+      ],
+    }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).toBe(42);
+});
+
 test("applyChangeSet never calls setTable (upsert-only merge, no whole-table replace)", () => {
   // Pure test against a plain store (no Provider). TinyBase methods are
   // closures that capture the store and ignore `this`, so a child object that
