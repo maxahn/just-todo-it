@@ -97,7 +97,7 @@ export function TodayMetricCard({ metrics }: TodayMetricCardProps) {
         </HStack>
         {totalEstimatedMinutes > 0 ? (
           <ProgressBar
-            progressPct={totalRecordedSeconds}
+            progressPct={pctProgress}
             targetLabel={`Target window: `}
           />
         ) : null}

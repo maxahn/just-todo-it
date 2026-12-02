@@ -34,14 +34,16 @@ export function ScrollViewScreenWrapper({
 export function ScreenWrapper({
   className,
   children,
+  edges = ["left", "right", "bottom"],
   ...rest
 }: ScreenWrapperProps) {
   return (
     <SafeAreaView
-      className={`flex flex-1 bg-background-100 p-3 ${className}`}
+      className={`flex flex-1 bg-background-100 px-4 ${className}`}
+      edges={edges}
       {...rest}
     >
-      <VStack className="flex h-full justify-between px-4">{children}</VStack>
+      <VStack className="flex h-full justify-between">{children}</VStack>
     </SafeAreaView>
   );
 }

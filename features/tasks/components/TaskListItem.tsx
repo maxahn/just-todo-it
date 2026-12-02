@@ -20,7 +20,7 @@ import {
   formatDurationMinutes,
   formatDurationSeconds,
 } from "../utils/formatDuration";
-import { CheckIcon, Play, Clock } from "lucide-react-native";
+import { Play, Check, Clock } from "lucide-react-native";
 import { FlexibleDurationInput } from "./FlexibleDurationInput";
 import type { Task, TaskExtra } from "../types";
 
@@ -106,22 +106,23 @@ export function TaskListItem({
             />
           </VStack>
 
-          <HStack className="gap-2 pt-1">
+          <VStack className="gap-2 pt-1">
             <Button size="lg" className="flex-1" onPress={handleStartTimer}>
               <ButtonIcon as={Play} className="text-typography-0 mr-1" />
               <ButtonText>Start Timer</ButtonText>
             </Button>
             <Button
               size="lg"
-              action="positive"
-              variant="outline"
-              className="h-11 w-11"
-              isDisabled={isCompleting}
+              className="flex-1"
               onPress={handleComplete}
+              variant="outline"
+              isDisabled={isCompleting}
+              action="positive"
             >
-              <ButtonIcon as={CheckIcon} />
+              <ButtonIcon as={Check} className="mr-1" />
+              <ButtonText>Mark Complete</ButtonText>
             </Button>
-          </HStack>
+          </VStack>
         </VStack>
       ) : null}
     </Card>

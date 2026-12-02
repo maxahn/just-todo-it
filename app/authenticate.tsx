@@ -8,7 +8,7 @@ export default function Authenticate() {
   const [value, setValue] = useState("");
 
   return (
-    <ScrollViewScreenWrapper>
+    <ScrollViewScreenWrapper edges={["top", "left", "right", "bottom"]}>
       <AuthTokenForm
         value={value}
         onChangeText={setValue}

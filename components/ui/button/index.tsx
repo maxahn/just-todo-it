@@ -196,7 +196,7 @@ const buttonTextStyle = tva({
       variant: "outline",
       action: "positive",
       class:
-        "text-primary-500 data-[hover=true]:text-primary-500 data-[active=true]:text-primary-500",
+        "text-success-600 data-[hover=true]:text-success-600 data-[active=true]:text-success-600",
     },
     {
       variant: "outline",
