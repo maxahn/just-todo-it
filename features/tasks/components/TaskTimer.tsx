@@ -73,13 +73,8 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   const [sessionsVisible, setSessionsVisible] = useState(false);
   const [offset, setOffset] = useState(0);
-  const {
-    isTimerPaused,
-    complete,
-    togglePause,
-    activeSessionId,
-    cancel,
-  } = useSession();
+  const { isTimerPaused, complete, togglePause, activeSessionId, cancel } =
+    useSession();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
@@ -105,7 +100,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
       console.log({ subSessionsTable });
       const totalSessionsDuration = sumSessionsDurationTable(subSessionsTable); // getTotalSessionsDuration();
       console.log({ totalSessionsDuration });
-      setOffset(-totalSessionsDuration);
+      setOffset(totalSessionsDuration);
     }
   }, [appState, subSessionsTable]);
 

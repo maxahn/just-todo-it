@@ -5,6 +5,7 @@ import { Button, ButtonIcon } from "@/components/ui/button";
 import { PauseIcon, PlayIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { secondsToFormattedTime } from "../utils/formatTime";
+import { TimerDial } from "@/components/tempo";
 
 type StopwatchProps = {
   offset?: number;
@@ -21,40 +22,29 @@ export default function Stopwatch({
   offset = 0,
   hideControls = false,
 }: StopwatchProps) {
-  // With an estimate we count DOWN from `estimatedSeconds + offset`;
-  // without one we count UP from `0:00` (elapsed = `-offset`).
-  const hasEstimate = estimatedSeconds !== undefined;
-  const initialSeconds = hasEstimate ? estimatedSeconds + offset : -offset;
-
-  const [secondsRemaining, setSecondsRemaining] = useState(initialSeconds);
+  const [elapsedSeconds, setElapsedSeconds] = useState(offset);
 
   useEffect(() => {
     const countdownTimer = setInterval(() => {
       if (isPaused) return;
-      setSecondsRemaining((prev) => (hasEstimate ? prev - 1 : prev + 1));
+      setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(countdownTimer);
-  }, [isPaused, hasEstimate]);
-
-  // On Android, timer pauses when app goes to background
-  // So this re-syncs when app is active again
-  useEffect(() => {
-    console.log({ estimatedSeconds, offset });
-    setSecondsRemaining(initialSeconds);
-  }, [initialSeconds]);
+  }, [isPaused]);
 
   return (
     <VStack className="flex justify-center gap-3">
       <VStack className="flex justify-center">
-        <Text className="text-6xl font-bold text-center">
-          {secondsRemaining < 0 ? "-" : ""}
-          {secondsToFormattedTime(Math.abs(secondsRemaining))}
-        </Text>
-        {hasEstimate ? (
-          <Text className="text-center">
-            Estimated: {secondsToFormattedTime(estimatedSeconds)}
+        {!estimatedSeconds ? (
+          <Text className="text-6xl font-bold text-center">
+            {secondsToFormattedTime(elapsedSeconds)}
           </Text>
-        ) : null}
+        ) : (
+          <TimerDial
+            elapsedMs={elapsedSeconds * 1000}
+            targetMs={estimatedSeconds * 1000}
+          />
+        )}
       </VStack>
       <HStack className="flex justify-center">
         {!hideControls ? (

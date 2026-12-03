@@ -68,7 +68,7 @@ export function TodayMetricCard({ metrics }: TodayMetricCardProps) {
       : `${tasksWithEstimates} tasks planned`;
 
   const formattedEstimatedTime = formatDurationMinutes(totalEstimatedMinutes);
-  const formattedSpentTime = formatDurationMinutes(totalRecordedSeconds);
+  const formattedSpentTime = formatDurationMinutes(totalRecordedSeconds / 60);
 
   const pctProgress =
     totalRecordedSeconds / (Math.max(totalEstimatedMinutes, 1) * 60);

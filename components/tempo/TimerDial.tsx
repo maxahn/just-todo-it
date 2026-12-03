@@ -14,7 +14,7 @@ interface TimerDialProps {
   className?: string;
 }
 
-const STROKE = 6;
+const BASE_SIZE = 230;
 const TRACK = "#e2e8f0"; // slate-200
 const BASELINE = "#059669"; // emerald-600
 const OVERRUN = "#e11d48"; // rose-600
@@ -22,29 +22,31 @@ const OVERRUN = "#e11d48"; // rose-600
 export function TimerDial({
   elapsedMs,
   targetMs,
-  size = 112,
+  size = BASE_SIZE,
   label,
   className = "",
 }: TimerDialProps) {
-  const radius = 50 - STROKE; // viewBox is 0..100
+  const scale = size / BASE_SIZE;
+  const stroke = 6;
+  const radius = 50 - stroke; // viewBox is 0..100
   const circumference = 2 * Math.PI * radius;
 
   const fraction = targetMs > 0 ? elapsedMs / targetMs : 0;
   const isOvertime = fraction > 1;
 
-  const baselineLen = Math.min(fraction, 1) * circumference;
-  const overrunLen = isOvertime
-    ? Math.min(fraction - 1, 1) * circumference
-    : 0;
+  const baselineLen = Math.max(1 - fraction, 0) * circumference;
+  const overrunLen = isOvertime ? Math.min(fraction - 1, 1) * circumference : 0;
 
-  const elapsedSec = Math.round(elapsedMs / 1000);
+  const remainingSec = Math.max(0, Math.round((targetMs - elapsedMs) / 1000));
   const overtimeSec = Math.round((elapsedMs - targetMs) / 1000);
-  const targetMin = Math.round(targetMs / 60000);
 
   return (
     <VStack className={`items-center ${className}`}>
       {label ? (
-        <Text className="mb-2 font-jakarta-semibold text-[10px] uppercase tracking-wider text-slate-400">
+        <Text
+          className="font-jakarta-semibold uppercase tracking-wider text-slate-400"
+          style={{ fontSize: 10 * scale, marginBottom: 8 * scale }}
+        >
           {label}
         </Text>
       ) : null}
@@ -60,7 +62,7 @@ export function TimerDial({
             cy="50"
             r={radius}
             stroke={TRACK}
-            strokeWidth={STROKE}
+            strokeWidth={stroke}
             fill="transparent"
           />
           {baselineLen > 0 ? (
@@ -69,7 +71,7 @@ export function TimerDial({
               cy="50"
               r={radius}
               stroke={BASELINE}
-              strokeWidth={STROKE}
+              strokeWidth={stroke}
               fill="transparent"
               strokeDasharray={`${baselineLen} ${circumference}`}
               strokeLinecap="round"
@@ -81,7 +83,7 @@ export function TimerDial({
               cy="50"
               r={radius}
               stroke={OVERRUN}
-              strokeWidth={STROKE}
+              strokeWidth={stroke}
               fill="transparent"
               strokeDasharray={`${overrunLen} ${circumference}`}
               strokeLinecap="round"
@@ -91,18 +93,19 @@ export function TimerDial({
         <Box className="absolute inset-0 items-center justify-center">
           <VStack className="items-center">
             <Text
-              className={`font-jetbrains-bold text-sm ${
+              className={`font-jetbrains-bold text-4xl ${
                 isOvertime ? "text-rose-600" : "text-slate-900"
               }`}
+              // style={{ fontSize: 20 * scale }}
             >
               {isOvertime
                 ? `+${secondsToFormattedTime(overtimeSec)}`
-                : secondsToFormattedTime(elapsedSec)}
+                : secondsToFormattedTime(remainingSec)}
             </Text>
             <Text
-              className={`text-[9px] ${isOvertime ? "text-rose-400" : "text-slate-400"}`}
+              className={`text-md ${isOvertime ? "text-rose-400" : "text-slate-400"}`}
             >
-              {isOvertime ? "overtime" : `of ${targetMin}m`}
+              {isOvertime ? "overtime" : "remaining"}
             </Text>
           </VStack>
         </Box>
