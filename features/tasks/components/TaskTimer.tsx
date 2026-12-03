@@ -13,7 +13,9 @@ import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
 import { parseISO } from "date-fns";
 import useAppState from "@/hooks/useAppStateChange";
 import {
+  SESSION_TABLE_ID,
   SUB_SESSION_TABLE_ID,
+  SUBTASK_TABLE_ID,
   TASK_EXTRA_TABLE_ID,
   TASK_TABLE_ID,
 } from "@/store";
@@ -22,8 +24,11 @@ import {
   useResultTable,
   useRow,
 } from "tinybase/ui-react";
-import { SubSession, Task, TaskExtra } from "../types";
-import { useActiveSubSessionsQuery } from "@/store/hooks/queries/useActiveSessionsQuery";
+import { Session, SubSession, Subtask, Task, TaskExtra } from "../types";
+import {
+  useActiveSubSessionsQuery,
+  useActiveTaskSessionsTable,
+} from "@/store/hooks/queries/useActiveSessionsQuery";
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import { Redirect } from "expo-router";
 import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
@@ -65,6 +70,41 @@ function getEstimateSeconds(duration: number | undefined) {
   return duration !== undefined ? duration * 60 : undefined;
 }
 
+/**
+ * Secondary, smaller parent-total readout shown beneath the prominent subtask
+ * timer when a subtask is active. `offsetSeconds` is the parent task's total
+ * elapsed across all its sessions (already includes the running sub-session up
+ * to its last recompute); it ticks forward locally between recomputes, pausing
+ * with the timer — mirroring `Stopwatch`'s offset-then-tick pattern.
+ */
+function ParentTotalReadout({
+  offsetSeconds,
+  isPaused,
+}: {
+  offsetSeconds: number;
+  isPaused: boolean;
+}) {
+  const [seconds, setSeconds] = useState(offsetSeconds);
+
+  useEffect(() => {
+    setSeconds(offsetSeconds);
+  }, [offsetSeconds]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (isPaused) return;
+      setSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isPaused]);
+
+  return (
+    <Text className="text-sm text-slate-400 text-center">
+      Task total {secondsToFormattedTime(seconds)}
+    </Text>
+  );
+}
+
 interface TaskTimerProps {
   id: string;
 }
@@ -75,6 +115,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   const [showSessions, setShowSessions] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
     isTimerPaused,
     complete,
@@ -89,6 +130,22 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const subSessionsTable = useResultTable(subSessionsQueryId);
   const appState = useAppState();
   const estimatedSeconds = getEstimateSeconds(taskExtra?.estimatedDuration);
+
+  // --- subtask-active branch -------------------------------------------------
+  // The active session carries a `subtaskId` once the task has been broken down
+  // (ticket 01/02). When present we render a dual display: a prominent subtask
+  // timer (its ring driven by the subtask's own estimate) plus a secondary
+  // parent-total readout. Read the subtask row reactively so switching subtasks
+  // (ticket 07/08) re-renders with the new estimate.
+  const activeSession = useRow(SESSION_TABLE_ID, activeSessionId) as Session;
+  const activeSubtaskId = activeSession?.subtaskId ?? "";
+  const activeSubtask = useRow(SUBTASK_TABLE_ID, activeSubtaskId) as Subtask;
+  const isSubtaskActive = Boolean(activeSubtaskId);
+  const subtaskEstimatedSeconds = getEstimateSeconds(
+    activeSubtask?.estimatedDuration,
+  );
+  // Parent total = sum across ALL the task's sessions' sub-sessions.
+  const parentSessionsTable = useActiveTaskSessionsTable(id);
 
   const handleCancelSession = () => {
     cancel();
@@ -107,6 +164,12 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     }
   }, [appState, subSessionsTable]);
 
+  useEffect(() => {
+    if (appState === "active" && id) {
+      setParentTotalOffset(sumSessionsDurationTable(parentSessionsTable));
+    }
+  }, [appState, parentSessionsTable, id]);
+
   if (!activeSessionId || !activeTaskId)
     return <Redirect href="/tabs/(tabs)/current-task" />;
 
@@ -119,13 +182,34 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             {task?.description}
           </Heading>
         </VStack>
-        <Stopwatch
-          offset={offset}
-          estimatedSeconds={estimatedSeconds}
-          isPaused={isTimerPaused}
-          onToggleIsPaused={togglePause}
-          hideControls
-        />
+        {isSubtaskActive ? (
+          // Dual display: prominent subtask elapsed (ring uses the subtask's
+          // own estimate; overtime is a color change via TimerDial, no prompt)
+          // + a secondary parent-total readout. `offset` is the active
+          // session's sub-session sum, i.e. the current subtask's elapsed time.
+          <VStack className="flex gap-2 items-center">
+            <Stopwatch
+              offset={offset}
+              estimatedSeconds={subtaskEstimatedSeconds}
+              isPaused={isTimerPaused}
+              onToggleIsPaused={togglePause}
+              hideControls
+            />
+            <ParentTotalReadout
+              offsetSeconds={parentTotalOffset}
+              isPaused={isTimerPaused}
+            />
+          </VStack>
+        ) : (
+          // No subtask active — single-timer behavior, exactly as before.
+          <Stopwatch
+            offset={offset}
+            estimatedSeconds={estimatedSeconds}
+            isPaused={isTimerPaused}
+            onToggleIsPaused={togglePause}
+            hideControls
+          />
+        )}
         <VStack className="w-full gap-3">
           {isTimerPaused ? (
             <Button size="lg" action="primary" onPress={togglePause}>

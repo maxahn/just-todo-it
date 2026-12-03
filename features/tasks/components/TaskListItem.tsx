@@ -1,12 +1,14 @@
+import { Box } from "@/components/ui/box";
 import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Pressable } from "@/components/ui/pressable";
-import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
-import { useRow } from "tinybase/ui-react";
+import { SUBTASK_TABLE_ID, TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import { useRow, useTable } from "tinybase/ui-react";
 import { getPriorityBorderClass } from "../utils/getPriorityColor";
+import { getBreakdownProgress } from "../utils/getBreakdownProgress";
 import {
   getHumanReadableDate,
   parseFromDateString,
@@ -42,6 +44,15 @@ export function TaskListItem({
 }: TaskListItemProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
+  // Subtasks live-read so the chip's count updates as they complete. Same
+  // reactive `useTable` read as `useBreakdownPrompt`; filter to this parent.
+  const subtasksTable = useTable(SUBTASK_TABLE_ID);
+  const breakdown = getBreakdownProgress(
+    Object.values(subtasksTable)
+      .filter((row) => row.parentTaskId === id)
+      .map((row) => ({ isCompleted: Boolean(row.isCompleted) })),
+  );
+  const hasBreakdown = breakdown.total > 0;
   const { setEstimatedDuration } = useActiveTask();
   const { isCompleting, complete, start } = useSession();
   const timeSpentSeconds = useTaskTimeSpent(id);
@@ -74,9 +85,21 @@ export function TaskListItem({
       <Pressable onPress={onToggleExpand} className="p-4">
         <HStack className="items-center justify-between">
           <VStack className="flex-1 gap-0.5">
-            <Text className="text-base font-bold" numberOfLines={1}>
-              {task.content}
-            </Text>
+            <HStack className="items-center gap-2">
+              <Text
+                className="flex-shrink text-base font-bold"
+                numberOfLines={1}
+              >
+                {task.content}
+              </Text>
+              {hasBreakdown ? (
+                <Box className="rounded-full bg-background-200 px-2 py-0.5">
+                  <Text className="text-xs font-semibold text-typography-600">
+                    {breakdown.completed}/{breakdown.total}
+                  </Text>
+                </Box>
+              ) : null}
+            </HStack>
             <HStack className="items-center gap-2">
               {task.dueDate ? (
                 <Text
