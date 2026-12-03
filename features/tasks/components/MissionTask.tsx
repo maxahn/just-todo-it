@@ -7,8 +7,11 @@ import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { CheckIcon, Plus, Minus } from "lucide-react-native";
+import { CheckIcon, Plus, Minus, ListTree } from "lucide-react-native";
+import { useState } from "react";
+import { BreakdownSheet } from "./BreakdownSheet";
 import { useActiveTask } from "../hooks/useActiveTask";
+import { useBreakdown } from "../hooks/useBreakdown";
 import { useSession } from "../hooks/useSession";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
@@ -30,6 +33,15 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
 
   const { isCompleting, complete, start } = useSession();
   const { setEstimatedDuration } = useActiveTask();
+  const { getFirstIncompleteSubtaskId, getSubtasks } = useBreakdown();
+
+  // Pre-session breakdown entry point (User Stories 3, 23). When the task is
+  // already broken down we only reflect that — breakdowns are permanent, so the
+  // action disables rather than reopening the sheet.
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+  const subtasks = getSubtasks(id);
+  const hasBreakdown = subtasks.length > 0;
+  const completedSubtaskCount = subtasks.filter((s) => s.isCompleted).length;
 
   const estimatedDuration = taskExtra?.estimatedDuration;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
@@ -59,7 +71,9 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   };
 
   const handleStartTask = async () => {
-    start(id);
+    // A pre-broken-down task resumes on its first incomplete subtask (US 23);
+    // a task with no breakdown gets a bare, unattributed session.
+    start(id, getFirstIncompleteSubtaskId(id));
   };
 
   return (
@@ -131,6 +145,29 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           ) : null}
         </HStack>
       ) : null}
+      {hasBreakdown ? (
+        <Button
+          action="secondary"
+          variant="outline"
+          isDisabled
+          onPress={() => {}}
+        >
+          <ButtonIcon as={ListTree} />
+          <ButtonText>
+            Broken down into {subtasks.length} subtasks ({completedSubtaskCount}/
+            {subtasks.length})
+          </ButtonText>
+        </Button>
+      ) : (
+        <Button
+          action="secondary"
+          variant="outline"
+          onPress={() => setIsBreakdownOpen(true)}
+        >
+          <ButtonIcon as={ListTree} />
+          <ButtonText>Break down into subtasks</ButtonText>
+        </Button>
+      )}
       <HStack className="flex gap-2">
         <Button size="xl" className="flex-1" onPress={handleStartTask}>
           <ButtonText>Start Task</ButtonText>
@@ -139,6 +176,11 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           <ButtonIcon as={ChevronsRightIcon} />
         </Button>
       </HStack>
+      <BreakdownSheet
+        taskId={id}
+        isOpen={isBreakdownOpen}
+        onClose={() => setIsBreakdownOpen(false)}
+      />
     </Card>
   );
 }

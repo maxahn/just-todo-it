@@ -6,6 +6,7 @@ import {
 } from "@/store";
 import { buildSessionCompletionUpdate } from "@/store/util/backfillSessionCompletionData";
 import type { Subtask } from "../types";
+import { getFirstIncompleteSubtask } from "../utils/getFirstIncompleteSubtask";
 import { useSession } from "./useSession";
 
 /** A subtask draft as supplied to `createBreakdown` (no id/order yet). */
@@ -221,6 +222,17 @@ export function useBreakdown() {
   };
 
   /**
+   * Id of the first incomplete subtask of a parent, or `undefined` when the
+   * task has no breakdown or every subtask is completed. Thread this into
+   * `useSession().start(taskId, subtaskId)` so starting a pre-broken-down task
+   * lands the session on the first incomplete subtask (User Story 23). Shared
+   * selection logic (`getFirstIncompleteSubtask`) also drives `completeSubtask`
+   * auto-advance, so the start path and auto-advance agree.
+   */
+  const getFirstIncompleteSubtaskId = (taskId: string): string | undefined =>
+    getFirstIncompleteSubtask(readSubtasks(taskId))?.id;
+
+  /**
    * Complete a subtask: end the current Session, mark the subtask completed,
    * then either start a new Session on the next incomplete subtask (returns
    * `{ lastSubtask: false, nextSubtaskId }`) or, when it was the last incomplete
@@ -241,9 +253,7 @@ export function useBreakdown() {
     endActiveSession(subtaskId);
     store.setPartialRow(SUBTASK_TABLE_ID, subtaskId, { isCompleted: true });
 
-    const next = readSubtasks(parentTaskId).find(
-      (subtask) => !subtask.isCompleted,
-    );
+    const next = getFirstIncompleteSubtask(readSubtasks(parentTaskId));
     if (next) {
       session.start(parentTaskId, next.id);
       return { lastSubtask: false, nextSubtaskId: next.id };
@@ -257,6 +267,7 @@ export function useBreakdown() {
     removeSubtask,
     getSubtasks,
     switchToSubtask,
+    getFirstIncompleteSubtaskId,
     completeSubtask,
   };
 }
