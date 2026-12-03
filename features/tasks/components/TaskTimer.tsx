@@ -8,7 +8,7 @@ import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { VStack } from "@/components/ui/vstack";
 import { useEffect, useState } from "react";
 import { Heading } from "@/components/ui/heading";
-import { Pause, Play } from "lucide-react-native";
+import { EllipsisVertical, Pause, Play } from "lucide-react-native";
 import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
 import { parseISO } from "date-fns";
 import useAppState from "@/hooks/useAppStateChange";
@@ -23,6 +23,7 @@ import {
   useResultSortedRowIds,
   useResultTable,
   useRow,
+  useTable,
 } from "tinybase/ui-react";
 import { Session, SubSession, Subtask, Task, TaskExtra } from "../types";
 import {
@@ -40,6 +41,9 @@ import {
   ActionsheetDragIndicatorWrapper,
   ActionsheetFlatList,
 } from "@/components/ui/actionsheet";
+import { Menu, MenuItem, MenuItemLabel } from "@/components/ui/menu";
+import SubtaskList from "./SubtaskList";
+import BreakdownSheet from "./BreakdownSheet";
 
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
@@ -114,6 +118,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
 
   const [showSessions, setShowSessions] = useState(false);
+  const [showBreakdown, setShowBreakdown] = useState(false);
   const [offset, setOffset] = useState(0);
   const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
@@ -143,6 +148,13 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const isSubtaskActive = Boolean(activeSubtaskId);
   const subtaskEstimatedSeconds = getEstimateSeconds(
     activeSubtask?.estimatedDuration,
+  );
+  // Whether this task has a breakdown at all — a live read so the subtask list
+  // and the "Break down task" overflow entry point appear/disappear as soon as
+  // a breakdown is created (the overflow item only shows when there is none).
+  const subtasksTable = useTable(SUBTASK_TABLE_ID);
+  const hasBreakdown = Object.values(subtasksTable).some(
+    (row) => row.parentTaskId === id,
   );
   // Parent total = sum across ALL the task's sessions' sub-sessions.
   const parentSessionsTable = useActiveTaskSessionsTable(id);
@@ -210,6 +222,13 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             hideControls
           />
         )}
+        {hasBreakdown ? (
+          // Subtask list below the timer: completion state, the active subtask,
+          // tap-to-switch, delete-if-not-started, and an always-visible "Add
+          // subtask" button at the bottom (ticket 07). The per-subtask complete
+          // control is added by ticket 08 inside SubtaskList's row.
+          <SubtaskList taskId={id} activeSubtaskId={activeSubtaskId} />
+        ) : null}
         <VStack className="w-full gap-3">
           {isTimerPaused ? (
             <Button size="lg" action="primary" onPress={togglePause}>
@@ -242,6 +261,33 @@ export default function TaskTimer({ id }: TaskTimerProps) {
           >
             <ButtonText>Sessions</ButtonText>
           </Button>
+          {!hasBreakdown ? (
+            // Overflow entry point #2: "Break down task" opens the shared
+            // BreakdownSheet. Only offered while the task has no breakdown yet.
+            <Menu
+              placement="top"
+              offset={5}
+              trigger={(triggerProps) => (
+                <Button
+                  size="lg"
+                  variant="link"
+                  action="secondary"
+                  {...triggerProps}
+                >
+                  <ButtonIcon as={EllipsisVertical} />
+                  <ButtonText>More</ButtonText>
+                </Button>
+              )}
+            >
+              <MenuItem
+                key="break-down"
+                textValue="Break down task"
+                onPress={() => setShowBreakdown(true)}
+              >
+                <MenuItemLabel size="sm">Break down task</MenuItemLabel>
+              </MenuItem>
+            </Menu>
+          ) : null}
         </VStack>
       </VStack>
 
@@ -267,6 +313,12 @@ export default function TaskTimer({ id }: TaskTimerProps) {
           />
         </ActionsheetContent>
       </Actionsheet>
+
+      <BreakdownSheet
+        taskId={id}
+        isOpen={showBreakdown}
+        onClose={() => setShowBreakdown(false)}
+      />
     </VStack>
   );
 }

@@ -219,6 +219,49 @@ describe("useBreakdown.removeSubtask", () => {
   });
 });
 
+describe("useBreakdown.switchToSubtask", () => {
+  test("ends the current session and starts a new one on the target subtask without completing either", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    const { result } = await renderBreakdown(testStore);
+
+    await act(async () => {
+      result.current.session.start("t1");
+    });
+    let ids: string[] = [];
+    await act(async () => {
+      // Active session is re-attributed to the first subtask.
+      ids = result.current.breakdown.createBreakdown("t1", [
+        { title: "Part 1" },
+        { title: "Part 2" },
+      ]);
+    });
+    const firstSessionId = store.getValue("activeSessionId") as string;
+
+    await act(async () => {
+      result.current.breakdown.switchToSubtask(ids[1]);
+    });
+
+    // Prior session ended (completed, not cancelled).
+    expect(
+      store.getCell(SESSION_TABLE_ID, firstSessionId, "completedAt"),
+    ).toBeTruthy();
+    expect(
+      store.getCell(SESSION_TABLE_ID, firstSessionId, "cancelledAt"),
+    ).toBeUndefined();
+    // New session started on the target subtask.
+    const newSessionId = store.getValue("activeSessionId") as string;
+    expect(newSessionId).toBeTruthy();
+    expect(newSessionId).not.toBe(firstSessionId);
+    expect(store.getCell(SESSION_TABLE_ID, newSessionId, "subtaskId")).toBe(
+      ids[1],
+    );
+    // Switching marks NOTHING completed — distinct from completeSubtask.
+    expect(store.getCell(SUBTASK_TABLE_ID, ids[0], "isCompleted")).toBe(false);
+    expect(store.getCell(SUBTASK_TABLE_ID, ids[1], "isCompleted")).toBe(false);
+  });
+});
+
 describe("useBreakdown.completeSubtask", () => {
   test("mid-list: marks completed, ends current session, starts new session on next incomplete subtask", async () => {
     const testStore = createTestStore();

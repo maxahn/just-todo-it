@@ -191,6 +191,36 @@ export function useBreakdown() {
   const getSubtasks = (taskId: string): Subtask[] => readSubtasks(taskId);
 
   /**
+   * Switch the active Session to another subtask: end the current Session (same
+   * completion semantics as `completeSubtask`'s advance) and start a fresh
+   * Session on `subtaskId`. Unlike `completeSubtask` it marks NOTHING completed
+   * — it just re-points the timer when priorities shift (User Story 13). The
+   * ending Session's estimate snapshot is taken from the subtask it was
+   * attributed to, not the target.
+   */
+  const switchToSubtask = (subtaskId: string) => {
+    if (!store) throw new Error("No store");
+    if (!store.hasRow(SUBTASK_TABLE_ID, subtaskId)) {
+      throw new Error("No such subtask");
+    }
+    const parentTaskId = store.getCell(
+      SUBTASK_TABLE_ID,
+      subtaskId,
+      "parentTaskId",
+    ) as string;
+
+    const activeSessionId = getActiveSessionId();
+    const currentSubtaskId = activeSessionId
+      ? (store.getCell(SESSION_TABLE_ID, activeSessionId, "subtaskId") as
+          | string
+          | undefined)
+      : undefined;
+
+    endActiveSession(currentSubtaskId ?? subtaskId);
+    session.start(parentTaskId, subtaskId);
+  };
+
+  /**
    * Complete a subtask: end the current Session, mark the subtask completed,
    * then either start a new Session on the next incomplete subtask (returns
    * `{ lastSubtask: false, nextSubtaskId }`) or, when it was the last incomplete
@@ -226,6 +256,7 @@ export function useBreakdown() {
     addSubtask,
     removeSubtask,
     getSubtasks,
+    switchToSubtask,
     completeSubtask,
   };
 }
