@@ -34,6 +34,16 @@ A single uninterrupted timer segment within a session. Pausing the timer ends th
 The single task currently selected for focus. A task can be made active without starting a session (browsing/deferring), or made active as part of starting a session. Tracked by the `activeTaskId` store value.
 _Avoid_: Mission, Active Mission, Current Mission.
 
+## Subtask
+
+A local-only child of a task, created when the user breaks a task down into smaller pieces. Each subtask has a title, an order, and an optional estimated duration. Subtasks are stored in TinyBase only — they are not synced to Todoist and are distinct from Todoist's native sub-tasks (via `parentId`). A task's subtasks do not carry over to the next occurrence of a recurring task.
+_Avoid_: sub-task (hyphenated), checklist item, step.
+
+## Breakdown
+
+The act of splitting a task into two or more subtasks. Can happen mid-session (prompted at overtime or triggered manually) or before starting, from the task detail view. Once created, a breakdown is permanent — it cannot be collapsed back into a flat task. The session active at the time of breakdown continues uninterrupted and is re-attributed to the first subtask.
+_Avoid_: decomposition, split.
+
 ## Sync Token
 
 An opaque cursor returned by the Todoist `/sync` endpoint that marks "everything up to here has been seen." The app persists it and sends it on the next sync to receive only what changed since; the literal `*` requests a full sync. A token the server rejects (invalid/expired) forces a fresh full sync.

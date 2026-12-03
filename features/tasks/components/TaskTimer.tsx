@@ -8,16 +8,9 @@ import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { VStack } from "@/components/ui/vstack";
 import { useEffect, useState } from "react";
 import { Heading } from "@/components/ui/heading";
-import {
-  CheckIcon,
-  ChevronDown,
-  ChevronUp,
-  PauseIcon,
-  PlayIcon,
-} from "lucide-react-native";
+import { Pause, Play } from "lucide-react-native";
 import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
 import { parseISO } from "date-fns";
-import Animated, { LinearTransition } from "react-native-reanimated";
 import useAppState from "@/hooks/useAppStateChange";
 import {
   SUB_SESSION_TABLE_ID,
@@ -33,6 +26,15 @@ import { SubSession, Task, TaskExtra } from "../types";
 import { useActiveSubSessionsQuery } from "@/store/hooks/queries/useActiveSessionsQuery";
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import { Redirect } from "expo-router";
+import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
+import {
+  Actionsheet,
+  ActionsheetContent,
+  ActionsheetBackdrop,
+  ActionsheetDragIndicator,
+  ActionsheetDragIndicatorWrapper,
+  ActionsheetFlatList,
+} from "@/components/ui/actionsheet";
 
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
@@ -71,10 +73,16 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
 
-  const [sessionsVisible, setSessionsVisible] = useState(false);
+  const [showSessions, setShowSessions] = useState(false);
   const [offset, setOffset] = useState(0);
-  const { isTimerPaused, complete, togglePause, activeSessionId, cancel } =
-    useSession();
+  const {
+    isTimerPaused,
+    complete,
+    isCompleting,
+    togglePause,
+    activeSessionId,
+    cancel,
+  } = useSession();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
@@ -82,17 +90,12 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const appState = useAppState();
   const estimatedSeconds = getEstimateSeconds(taskExtra?.estimatedDuration);
 
-  const handleCompleteTask = async () => {
-    try {
-      if (!id) throw new Error("No active task");
-      await complete(id);
-    } catch (error) {
-      console.log({ error });
-    }
-  };
-
   const handleCancelSession = () => {
     cancel();
+  };
+
+  const handleComplete = () => {
+    complete(id);
   };
 
   useEffect(() => {
@@ -108,75 +111,78 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     return <Redirect href="/tabs/(tabs)/current-task" />;
 
   return (
-    <VStack className="flex items-center gap-6 py-5">
-      <VStack className="flex gap-3 items-center">
-        <Heading size="xl">{task?.content}</Heading>
-        <Heading size="lg" className="text-primary-300">
-          {task?.description}
-        </Heading>
-      </VStack>
-      <Stopwatch
-        offset={offset}
-        estimatedSeconds={estimatedSeconds}
-        isPaused={isTimerPaused}
-        onToggleIsPaused={togglePause}
-        hideControls
-      />
-
-      <HStack className="justify-center gap-4 ">
-        <Button
-          size="lg"
-          action="negative"
-          className="rounded-full w-16 h-16"
-          onPress={togglePause}
-        >
-          <ButtonIcon
-            className="w-7 h-7"
-            as={isTimerPaused ? PlayIcon : PauseIcon}
+    <VStack className="flex-1 items-center gap-6 py-5">
+      <VStack className="flex-1 w-full justify-center">
+        <VStack className="flex gap-3 items-center">
+          <Heading size="xl">{task?.content}</Heading>
+          <Heading size="lg" className="text-primary-300">
+            {task?.description}
+          </Heading>
+        </VStack>
+        <Stopwatch
+          offset={offset}
+          estimatedSeconds={estimatedSeconds}
+          isPaused={isTimerPaused}
+          onToggleIsPaused={togglePause}
+          hideControls
+        />
+        <VStack className="w-full gap-3">
+          {isTimerPaused ? (
+            <Button size="lg" action="primary" onPress={togglePause}>
+              <ButtonIcon as={Play} />
+              <ButtonText>Resume</ButtonText>
+            </Button>
+          ) : (
+            <Button size="lg" action="secondary" onPress={togglePause}>
+              <ButtonIcon as={Pause} />
+              <ButtonText>Pause</ButtonText>
+            </Button>
+          )}
+          <MarkCompleteButton
+            onPress={handleComplete}
+            isDisabled={isCompleting}
           />
-        </Button>
-
-        <Button
-          size="lg"
-          action="positive"
-          className="rounded-full w-16 h-16"
-          onPress={handleCompleteTask}
-        >
-          <ButtonIcon className="w-7 h-7" as={CheckIcon} />
-        </Button>
-      </HStack>
-
-      <VStack className="gap-2 w-full">
-        <HStack className="flex justify-between items-center">
-          <Heading size="md">Sessions</Heading>
           <Button
-            size="xl"
-            variant="link"
-            className="rounded-full p-2"
-            action="secondary"
-            onPress={() => setSessionsVisible((prev) => !prev)}
+            size="lg"
+            variant="outline"
+            action="negative"
+            onPress={handleCancelSession}
           >
-            <ButtonIcon as={sessionsVisible ? ChevronDown : ChevronUp} />
+            <ButtonText>Cancel Session</ButtonText>
           </Button>
-        </HStack>
-        {sessionsVisible ? (
-          <Animated.FlatList
-            data={sessions}
-            itemLayoutAnimation={LinearTransition}
-            inverted
-            keyExtractor={(item) => item}
-            contentContainerStyle={{ gap: 8 }}
-            renderItem={({ item }) => <SubSessionRow item={item} />}
-          />
-        ) : null}
-        <Button
-          variant="outline"
-          action="negative"
-          onPress={handleCancelSession}
-        >
-          <ButtonText>Cancel Session</ButtonText>
-        </Button>
+          <Button
+            size="lg"
+            variant="link"
+            action="secondary"
+            onPress={() => setShowSessions(true)}
+          >
+            <ButtonText>Sessions</ButtonText>
+          </Button>
+        </VStack>
       </VStack>
+
+      <Actionsheet
+        isOpen={showSessions}
+        onClose={() => setShowSessions(false)}
+      >
+        <ActionsheetBackdrop />
+        <ActionsheetContent>
+          <ActionsheetDragIndicatorWrapper>
+            <ActionsheetDragIndicator />
+          </ActionsheetDragIndicatorWrapper>
+          <Heading size="md" className="mb-3">
+            Sessions
+          </Heading>
+          <ActionsheetFlatList
+            data={sessions}
+            keyExtractor={(item: string) => item}
+            contentContainerStyle={{ gap: 8 }}
+            renderItem={({ item }: { item: string }) => (
+              <SubSessionRow item={item} />
+            )}
+          />
+        </ActionsheetContent>
+      </Actionsheet>
     </VStack>
   );
 }

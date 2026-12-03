@@ -4,7 +4,6 @@ import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Pressable } from "@/components/ui/pressable";
-import { Box } from "@/components/ui/box";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
 import { useRow } from "tinybase/ui-react";
 import { getPriorityBorderClass } from "../utils/getPriorityColor";
@@ -20,7 +19,7 @@ import {
   formatDurationMinutes,
   formatDurationSeconds,
 } from "../utils/formatDuration";
-import { Play, Check, Clock, ChevronLeft } from "lucide-react-native";
+import { Play, Clock, ChevronLeft } from "lucide-react-native";
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -28,6 +27,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { FlexibleDurationInput } from "./FlexibleDurationInput";
 import type { Task, TaskExtra } from "../types";
+import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
 
 interface TaskListItemProps {
   id: string;
@@ -149,17 +149,10 @@ export function TaskListItem({
               <ButtonIcon as={Play} className="text-typography-0 mr-1" />
               <ButtonText>Start Timer</ButtonText>
             </Button>
-            <Button
-              size="lg"
-              className="flex-1"
+            <MarkCompleteButton
               onPress={handleComplete}
-              variant="outline"
               isDisabled={isCompleting}
-              action="positive"
-            >
-              <ButtonIcon as={Check} className="mr-1" />
-              <ButtonText>Mark Complete</ButtonText>
-            </Button>
+            />
           </VStack>
         </VStack>
       ) : null}
