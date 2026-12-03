@@ -112,11 +112,26 @@ export type TaskUpdate = Partial<Omit<Task, "id" | "createdAt">>;
 export type Session = {
   id: string;
   taskId: string;
+  subtaskId?: string; // set when the session is attributed to a breakdown subtask; absent for pre-breakdown sessions
   completedAt?: string;
   estimatedDuration?: number;
   // start: string;
   // end?: string;
   // taskCompleted?: boolean;
+};
+
+/**
+ * A local-only child of a task, created when the user breaks a task down into
+ * smaller pieces (ADR 0005). Not synced to Todoist and distinct from Todoist's
+ * native sub-tasks (via `parentId`). Mirrors the `subtasks` store row shape.
+ */
+export type Subtask = {
+  id: string;
+  parentTaskId: string;
+  title: string;
+  order: number;
+  estimatedDuration?: number; // in minutes; absent means "no estimate"
+  isCompleted: boolean;
 };
 
 export type SubSession = {

@@ -10,7 +10,10 @@ import { fetchAndSync } from "../utils/fetchAndSync";
  * Cascade-delete a task: remove its `tasks` row AND its `tasks_extra` row (live
  * metadata dies with its task). This is the single place the ADR-0003 cascade
  * rule lives. `sessions` / `sub_sessions` / `distractions` are immutable history
- * and are NOT touched.
+ * and are NOT touched. `subtasks` are local-only (ADR 0005) with no Todoist
+ * counterpart, so the sync paths that call this — including the full-sync
+ * prune-by-absence loop below — deliberately leave them untouched too; subtask
+ * rows cascade only when a `tasks` row is explicitly deleted by the app.
  */
 function cascadeDeleteTask(store: Store, id: string) {
   store.delRow(TASK_TABLE_ID, id);

@@ -5,7 +5,12 @@ import {
   testStoreWrapper,
   type TestStore,
 } from "@/test-utils/testStore";
-import { SESSION_TABLE_ID, TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import {
+  SESSION_TABLE_ID,
+  SUBTASK_TABLE_ID,
+  TASK_EXTRA_TABLE_ID,
+  TASK_TABLE_ID,
+} from "@/store";
 import { remoteSource } from "@/features/tasks/remote";
 import type { TaskChangeSet } from "@/features/tasks/remote/types";
 import type { Task } from "@/features/tasks/types";
@@ -178,6 +183,34 @@ test("a full sync prunes a local task absent from the payload and its tasks_extr
   expect(store.hasRow(TASK_EXTRA_TABLE_ID, "gone")).toBe(false);
   expect(store.getRow(SESSION_TABLE_ID, "s1")).toEqual({ id: "s1", taskId: "gone" });
   expect(store.getCell(TASK_TABLE_ID, "stay", "content")).toBe("fresh");
+});
+
+test("a full sync that prunes a parent task by absence leaves its local-only subtasks untouched", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  // A local parent task the authoritative full-sync payload will NOT mention,
+  // so the reconcile-by-absence loop prunes it.
+  store.setRow(TASK_TABLE_ID, "parent", makeTask("parent"));
+  // Its local-only subtasks have no Todoist counterpart and must survive the
+  // prune — subtasks are excluded from sync reconciliation (ADR 0005).
+  const subtask = {
+    id: "st1",
+    parentTaskId: "parent",
+    title: "Part 1",
+    order: 0,
+    isCompleted: false,
+  };
+  store.setRow(SUBTASK_TABLE_ID, "st1", subtask);
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({ isFullSync: true, changes: [] }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.hasRow(TASK_TABLE_ID, "parent")).toBe(false);
+  expect(store.hasRow(SUBTASK_TABLE_ID, "st1")).toBe(true);
+  expect(store.getRow(SUBTASK_TABLE_ID, "st1")).toEqual(subtask);
 });
 
 test("a full sync of a genuinely empty account empties the tasks table", async () => {

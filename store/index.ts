@@ -5,6 +5,7 @@ export const SUB_SESSION_TABLE_ID = "sub_sessions";
 export const DISTRACTION_TABLE_ID = "distractions";
 export const TASK_TABLE_ID = "tasks";
 export const TASK_EXTRA_TABLE_ID = "tasks_extra";
+export const SUBTASK_TABLE_ID = "subtasks";
 
 export const store = createMergeableStore(SESSION_TABLE_ID);
 
@@ -46,12 +47,24 @@ store.setTablesSchema({
   [SESSION_TABLE_ID]: {
     id: { type: "string" },
     taskId: { type: "string" },
+    subtaskId: { type: "string" }, // nullable: absent/empty => a pre-breakdown session
     completedAt: { type: "string" },
     cancelledAt: { type: "string" },
     estimatedDuration: { type: "number" },
     // start: { type: "string" },
     // end: { type: "string" },
     // distractionCount: { type: "number", default: 0 },
+  },
+  // Local-only task breakdown children (ADR 0005). No Todoist counterpart, so
+  // excluded from sync reconciliation — the full-sync prune in `useSync` must
+  // never cascade into these rows.
+  [SUBTASK_TABLE_ID]: {
+    id: { type: "string" },
+    parentTaskId: { type: "string" },
+    title: { type: "string" },
+    order: { type: "number" },
+    estimatedDuration: { type: "number" }, // optional; absent means "no estimate" (same convention as tasks_extra)
+    isCompleted: { type: "boolean", default: false },
   },
   [SUB_SESSION_TABLE_ID]: {
     id: { type: "string" },
