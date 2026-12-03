@@ -1,6 +1,5 @@
 import { useStore, useValue } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID } from "@/store";
-import { remoteSource } from "@/features/tasks/remote";
 import type { TaskExtraUpdate } from "../types";
 
 /**
@@ -30,10 +29,8 @@ export function useActiveTask() {
   };
 
   /**
-   * Set (or clear with `null`) a task's Estimated Duration. Writes locally
-   * first, then fires the duration write-back at the Remote Source
-   * fire-and-forget — the same style as `closeTask`. A rejected POST is logged
-   * and never thrown or reverted; the local value is kept (ADR 0004).
+   * Set (or clear with `null`) a task's Estimated Duration. Local-only — the
+   * estimate lives in `tasks_extra` and is not written back to Todoist.
    */
   const setEstimatedDuration = (id: string, minutes: number | null) => {
     if (minutes === null) {
@@ -43,9 +40,6 @@ export function useActiveTask() {
         estimatedDuration: minutes,
       });
     }
-    remoteSource.updateTaskDuration(id, minutes).catch((error) => {
-      console.error("Failed to write back task duration", error);
-    });
   };
 
   return {

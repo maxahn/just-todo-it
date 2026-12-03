@@ -268,7 +268,7 @@ test("a numeric estimatedDurationMinutes writes tasks_extra.estimatedDuration", 
   expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).toBe(15);
 });
 
-test("a null estimatedDurationMinutes clears estimatedDuration but preserves other tasks_extra cells", async () => {
+test("a null estimatedDurationMinutes does not clear an existing local estimate", async () => {
   const testStore = createTestStore();
   const { store } = testStore;
   store.setRow(TASK_EXTRA_TABLE_ID, "t1", {
@@ -290,12 +290,30 @@ test("a null estimatedDurationMinutes clears estimatedDuration but preserves oth
 
   await runSync(testStore);
 
-  // `delCell` removes the stored override entirely — with no schema default
-  // backing the cell, the estimate is hard-absent, not reverted to a fallback.
-  expect(
-    store.hasCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration"),
-  ).toBe(false);
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).toBe(50);
   expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "anxietyLevel")).toBe(3);
+});
+
+test("sync does not overwrite an existing local estimatedDuration with a different remote value", async () => {
+  const testStore = createTestStore();
+  const { store } = testStore;
+  store.setRow(TASK_EXTRA_TABLE_ID, "t1", { estimatedDuration: 30 });
+
+  mockPullChanges.mockResolvedValueOnce(
+    changeset({
+      changes: [
+        {
+          task: makeTask("t1"),
+          isDeleted: false,
+          estimatedDurationMinutes: 15,
+        },
+      ],
+    }),
+  );
+
+  await runSync(testStore);
+
+  expect(store.getCell(TASK_EXTRA_TABLE_ID, "t1", "estimatedDuration")).toBe(30);
 });
 
 test("an undefined estimatedDurationMinutes leaves an existing estimate untouched", async () => {

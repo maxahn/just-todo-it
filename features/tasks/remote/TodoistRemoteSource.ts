@@ -97,7 +97,7 @@ export const TodoistRemoteSource: TaskRemoteSource = {
     const body =
       minutes === null
         ? JSON.stringify({ duration: null })
-        : JSON.stringify({ duration: minutes, duration_unit: "minute" });
+        : JSON.stringify({ duration: { amount: minutes, unit: "minute" } });
     await authenticatedPost(`/tasks/${id}`, { body });
   },
 };

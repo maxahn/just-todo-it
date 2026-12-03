@@ -1,0 +1,59 @@
+diff --git a/node_modules/@gluestack-ui/hooks/lib/use-keyboard-dismissable/index.js b/node_modules/@gluestack-ui/hooks/lib/use-keyboard-dismissable/index.js
+index 7295891..cf6b961 100644
+--- a/node_modules/@gluestack-ui/hooks/lib/use-keyboard-dismissable/index.js
++++ b/node_modules/@gluestack-ui/hooks/lib/use-keyboard-dismissable/index.js
+@@ -46,17 +46,14 @@ export function useBackHandler({ enabled, callback }) {
+             };
+         }
+         else {
+-            const backHandler = () => {
+-                callback();
+-                return true;
+-            };
+             if (enabled) {
+-                BackHandler.addEventListener('hardwareBackPress', backHandler);
+-            }
+-            else {
+-                BackHandler.removeEventListener('hardwareBackPress', backHandler);
++                const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
++                    callback();
++                    return true;
++                });
++                return () => subscription.remove();
+             }
+-            return () => BackHandler.removeEventListener('hardwareBackPress', backHandler);
++            return undefined;
+         }
+     }, [enabled, callback]);
+ }
+diff --git a/node_modules/@gluestack-ui/hooks/src/use-keyboard-dismissable/index.ts b/node_modules/@gluestack-ui/hooks/src/use-keyboard-dismissable/index.ts
+index 54979c6..6a839f7 100644
+--- a/node_modules/@gluestack-ui/hooks/src/use-keyboard-dismissable/index.ts
++++ b/node_modules/@gluestack-ui/hooks/src/use-keyboard-dismissable/index.ts
+@@ -56,17 +56,17 @@ export function useBackHandler({ enabled, callback }: IParams) {
+         document?.body?.removeEventListener?.('keyup', handleEscape);
+       };
+     } else {
+-      const backHandler = () => {
+-        callback();
+-        return true;
+-      };
+       if (enabled) {
+-        BackHandler.addEventListener('hardwareBackPress', backHandler);
+-      } else {
+-        BackHandler.removeEventListener('hardwareBackPress', backHandler);
++        const subscription = BackHandler.addEventListener(
++          'hardwareBackPress',
++          () => {
++            callback();
++            return true;
++          }
++        );
++        return () => subscription.remove();
+       }
+-      return () =>
+-        BackHandler.removeEventListener('hardwareBackPress', backHandler);
++      return undefined;
+     }
+   }, [enabled, callback]);
+ }

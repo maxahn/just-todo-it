@@ -25,6 +25,10 @@ export default function Stopwatch({
   const [elapsedSeconds, setElapsedSeconds] = useState(offset);
 
   useEffect(() => {
+    setElapsedSeconds(offset);
+  }, [offset]);
+
+  useEffect(() => {
     const countdownTimer = setInterval(() => {
       if (isPaused) return;
       setElapsedSeconds((prev) => prev + 1);

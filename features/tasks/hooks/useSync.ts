@@ -41,16 +41,17 @@ export function applyChangeSet(store: Store, changeset: TaskChangeSet) {
       } else {
         store.setRow(TASK_TABLE_ID, task.id, task as unknown as Row);
         // Mirror Todoist's duration into the local Estimated Duration (ADR
-        // 0004), in this same transaction. A number sets the estimate
-        // (`setPartialRow` preserves `anxietyLevel`/`difficulty`); `null`
-        // clears it; `undefined` leaves any existing estimate untouched. Never
-        // `setTable` (ADR 0003 invariant).
-        if (typeof estimatedDurationMinutes === "number") {
+        // 0004), but only when no local estimate exists — a local estimate is
+        // authoritative and must not be overwritten by a stale remote value.
+        const hasLocalEstimate = store.hasCell(
+          TASK_EXTRA_TABLE_ID,
+          task.id,
+          "estimatedDuration",
+        );
+        if (!hasLocalEstimate && typeof estimatedDurationMinutes === "number") {
           store.setPartialRow(TASK_EXTRA_TABLE_ID, task.id, {
             estimatedDuration: estimatedDurationMinutes,
           });
-        } else if (estimatedDurationMinutes === null) {
-          store.delCell(TASK_EXTRA_TABLE_ID, task.id, "estimatedDuration");
         }
       }
     }

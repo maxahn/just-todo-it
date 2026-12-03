@@ -202,7 +202,7 @@ test("updateTaskDuration posts the duration in minutes to the task endpoint", as
   await TodoistRemoteSource.updateTaskDuration("task-42", 30);
 
   expect(mockPost).toHaveBeenCalledWith("/tasks/task-42", {
-    body: JSON.stringify({ duration: 30, duration_unit: "minute" }),
+    body: JSON.stringify({ duration: { amount: 30, unit: "minute" } }),
   });
 });
 
