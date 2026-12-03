@@ -7,6 +7,7 @@ import {
 import { buildSessionCompletionUpdate } from "@/store/util/backfillSessionCompletionData";
 import type { Subtask } from "../types";
 import { getFirstIncompleteSubtask } from "../utils/getFirstIncompleteSubtask";
+import { rowToSubtask } from "../utils/rowToSubtask";
 import { useSession } from "./useSession";
 
 /** A subtask draft as supplied to `createBreakdown` (no id/order yet). */
@@ -52,24 +53,15 @@ export function useBreakdown() {
   const getActiveSubSessionId = () =>
     (store?.getValue("activeSubSessionId") as string) || "";
 
-  /** Subtasks of a parent, in `order`, mapped to the `Subtask` type. */
-  const readSubtasks = (taskId: string): Subtask[] => {
+  /** Subtasks for the parent, in `order`, with completion state. */
+  const getSubtasks = (taskId: string): Subtask[] => {
     if (!store) return [];
     const table = store.getTable(SUBTASK_TABLE_ID);
     const rows: Subtask[] = [];
     for (const id in table) {
       const row = table[id];
       if (row.parentTaskId !== taskId) continue;
-      rows.push({
-        id,
-        parentTaskId: row.parentTaskId as string,
-        title: row.title as string,
-        order: row.order as number,
-        ...(row.estimatedDuration !== undefined
-          ? { estimatedDuration: row.estimatedDuration as number }
-          : {}),
-        isCompleted: Boolean(row.isCompleted),
-      });
+      rows.push(rowToSubtask(id, row));
     }
     return rows.sort((a, b) => a.order - b.order);
   };
@@ -153,7 +145,7 @@ export function useBreakdown() {
   /** Append a subtask to a parent with `order` = current max + 1 (0 if none). */
   const addSubtask = (taskId: string, title: string): string => {
     if (!store) throw new Error("No store");
-    const existing = readSubtasks(taskId);
+    const existing = getSubtasks(taskId);
     const nextOrder =
       existing.length === 0 ? 0 : existing[existing.length - 1].order + 1;
     const id = store.addRow(SUBTASK_TABLE_ID, {
@@ -187,9 +179,6 @@ export function useBreakdown() {
     }
     store.delRow(SUBTASK_TABLE_ID, id);
   };
-
-  /** Subtasks for the parent, in `order`, with completion state. */
-  const getSubtasks = (taskId: string): Subtask[] => readSubtasks(taskId);
 
   /**
    * Switch the active Session to another subtask: end the current Session (same
@@ -230,7 +219,7 @@ export function useBreakdown() {
    * auto-advance, so the start path and auto-advance agree.
    */
   const getFirstIncompleteSubtaskId = (taskId: string): string | undefined =>
-    getFirstIncompleteSubtask(readSubtasks(taskId))?.id;
+    getFirstIncompleteSubtask(getSubtasks(taskId))?.id;
 
   /**
    * Complete a subtask: end the current Session, mark the subtask completed,
@@ -253,7 +242,7 @@ export function useBreakdown() {
     endActiveSession(subtaskId);
     store.setPartialRow(SUBTASK_TABLE_ID, subtaskId, { isCompleted: true });
 
-    const next = getFirstIncompleteSubtask(readSubtasks(parentTaskId));
+    const next = getFirstIncompleteSubtask(getSubtasks(parentTaskId));
     if (next) {
       session.start(parentTaskId, next.id);
       return { lastSubtask: false, nextSubtaskId: next.id };
@@ -272,7 +261,7 @@ export function useBreakdown() {
    */
   const completeParentWithSubtasks = (taskId: string) => {
     if (!store) throw new Error("No store");
-    for (const subtask of readSubtasks(taskId)) {
+    for (const subtask of getSubtasks(taskId)) {
       if (!subtask.isCompleted) {
         store.setPartialRow(SUBTASK_TABLE_ID, subtask.id, {
           isCompleted: true,

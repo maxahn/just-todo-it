@@ -1,12 +1,9 @@
 import { useCallback, useState } from "react";
 import { useRow, useTable, useValue } from "tinybase/ui-react";
-import {
-  SUBTASK_TABLE_ID,
-  SUB_SESSION_TABLE_ID,
-  TASK_EXTRA_TABLE_ID,
-} from "@/store";
+import { SUB_SESSION_TABLE_ID, TASK_EXTRA_TABLE_ID } from "@/store";
 import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
 import type { TaskExtra } from "../types";
+import { useSubtasks } from "./useSubtasks";
 
 /**
  * Presentation logic for the overtime breakdown auto-prompt (spec User Story
@@ -26,7 +23,8 @@ export function useBreakdownPrompt() {
 
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, activeTaskId) as TaskExtra;
   const subSessionsTable = useTable(SUB_SESSION_TABLE_ID);
-  const subtasks = useTable(SUBTASK_TABLE_ID);
+  // Shared reactive selector — same source of truth as the other consumers.
+  const { hasBreakdown } = useSubtasks(activeTaskId);
 
   // Latches dismissed task ids for the lifetime of this hook instance, so a
   // dismissed prompt never re-fires for that task this session.
@@ -51,10 +49,6 @@ export function useBreakdownPrompt() {
   const hasEstimate = estimateMinutes !== undefined;
   const elapsedSeconds = sumSessionsDurationTable(activeSubSessions);
   const isOvertime = hasEstimate && elapsedSeconds > estimateMinutes * 60;
-
-  const hasBreakdown = Object.values(subtasks).some(
-    (subtask) => subtask.parentTaskId === activeTaskId,
-  );
 
   const shouldPrompt =
     !!activeTaskId &&

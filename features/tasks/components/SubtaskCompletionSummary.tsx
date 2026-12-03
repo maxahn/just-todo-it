@@ -12,6 +12,7 @@ import {
 } from "@/store";
 import { useTable } from "tinybase/ui-react";
 import type { Subtask } from "../types";
+import { rowToSubtask } from "../utils/rowToSubtask";
 import { secondsToFormattedTime } from "../utils/formatTime";
 import {
   summarizeSubtasks,
@@ -49,16 +50,7 @@ export function SubtaskCompletionSummary({
 
   const subtasks: Subtask[] = Object.entries(subtaskTable)
     .filter(([, row]) => row.parentTaskId === taskId)
-    .map(([id, row]) => ({
-      id,
-      parentTaskId: row.parentTaskId as string,
-      title: row.title as string,
-      order: row.order as number,
-      ...(row.estimatedDuration !== undefined
-        ? { estimatedDuration: row.estimatedDuration as number }
-        : {}),
-      isCompleted: Boolean(row.isCompleted),
-    }));
+    .map(([id, row]) => rowToSubtask(id, row));
 
   // The parent's sessions, and the set of their ids, so sub-sessions and
   // distractions can be narrowed to this task before the rollup.

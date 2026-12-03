@@ -5,8 +5,8 @@ import { VStack } from "@/components/ui/vstack";
 import { Text } from "@/components/ui/text";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Pressable } from "@/components/ui/pressable";
-import { SUBTASK_TABLE_ID, TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
-import { useRow, useTable } from "tinybase/ui-react";
+import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
+import { useRow } from "tinybase/ui-react";
 import { getPriorityBorderClass } from "../utils/getPriorityColor";
 import { getBreakdownProgress } from "../utils/getBreakdownProgress";
 import {
@@ -16,7 +16,10 @@ import {
 import { isOverdue } from "../utils/isOverdue";
 import { useActiveTask } from "../hooks/useActiveTask";
 import { useBreakdown } from "../hooks/useBreakdown";
+import { useCompleteWithSubtasks } from "../hooks/useCompleteWithSubtasks";
 import { useSession } from "../hooks/useSession";
+import { useSubtasks } from "../hooks/useSubtasks";
+import { CompleteWithSubtasksDialog } from "./CompleteWithSubtasksDialog";
 import { useTaskTimeSpent } from "@/store/hooks/queries/useDashboard";
 import {
   formatDurationMinutes,
@@ -45,15 +48,10 @@ export function TaskListItem({
 }: TaskListItemProps) {
   const task = useRow(TASK_TABLE_ID, id) as Task;
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
-  // Subtasks live-read so the chip's count updates as they complete. Same
-  // reactive `useTable` read as `useBreakdownPrompt`; filter to this parent.
-  const subtasksTable = useTable(SUBTASK_TABLE_ID);
-  const breakdown = getBreakdownProgress(
-    Object.values(subtasksTable)
-      .filter((row) => row.parentTaskId === id)
-      .map((row) => ({ isCompleted: Boolean(row.isCompleted) })),
-  );
-  const hasBreakdown = breakdown.total > 0;
+  // Subtasks live-read via the shared selector so the chip's count updates as
+  // they complete.
+  const { subtasks, hasBreakdown, incompleteCount } = useSubtasks(id);
+  const breakdown = getBreakdownProgress(subtasks);
   const { setEstimatedDuration } = useActiveTask();
   const { isCompleting, complete, start } = useSession();
   const { getFirstIncompleteSubtaskId } = useBreakdown();
@@ -82,6 +80,17 @@ export function TaskListItem({
       console.log({ error });
     }
   };
+
+  // A broken-down task with unfinished subtasks confirms before completing,
+  // routing through the same shared flow as TaskTimer/MissionTask (marks the
+  // remaining subtasks complete, then completes the parent). A task with no
+  // breakdown completes immediately, with no dialog.
+  const completeFlow = useCompleteWithSubtasks({
+    taskId: id,
+    hasBreakdown,
+    incompleteSubtaskCount: incompleteCount,
+    onComplete: handleComplete,
+  });
 
   return (
     <Card className={`border-l-4 ${priorityBorderClass} p-0`}>
@@ -176,12 +185,19 @@ export function TaskListItem({
               <ButtonText>Start Timer</ButtonText>
             </Button>
             <MarkCompleteButton
-              onPress={handleComplete}
+              onPress={completeFlow.requestComplete}
               isDisabled={isCompleting}
             />
           </VStack>
         </VStack>
       ) : null}
+      <CompleteWithSubtasksDialog
+        isOpen={completeFlow.showConfirm}
+        onClose={completeFlow.cancel}
+        onConfirm={completeFlow.confirm}
+        incompleteSubtaskCount={incompleteCount}
+        isCompleting={isCompleting}
+      />
     </Card>
   );
 }

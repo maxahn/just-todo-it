@@ -23,7 +23,6 @@ import {
   useResultSortedRowIds,
   useResultTable,
   useRow,
-  useTable,
 } from "tinybase/ui-react";
 import { Session, SubSession, Subtask, Task, TaskExtra } from "../types";
 import {
@@ -45,7 +44,11 @@ import { Menu, MenuItem, MenuItemLabel } from "@/components/ui/menu";
 import SubtaskList from "./SubtaskList";
 import BreakdownSheet from "./BreakdownSheet";
 import { SubtaskCompletionSummary } from "./SubtaskCompletionSummary";
+import { CompleteWithSubtasksDialog } from "./CompleteWithSubtasksDialog";
 import { useBreakdown } from "../hooks/useBreakdown";
+import { useBreakdownPrompt } from "../hooks/useBreakdownPrompt";
+import { useCompleteWithSubtasks } from "../hooks/useCompleteWithSubtasks";
+import { useSubtasks } from "../hooks/useSubtasks";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -138,11 +141,6 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   // can answer the prompt or read the summary.
   const [showAddAnother, setShowAddAnother] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-  // Direct parent completion while incomplete subtasks remain (ticket 09). The
-  // MarkComplete affordance routes through a confirmation when the task has a
-  // breakdown with unfinished subtasks; a task with no breakdown completes
-  // immediately, exactly as before.
-  const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [offset, setOffset] = useState(0);
   const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
@@ -154,8 +152,11 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     cancel,
     start,
   } = useSession();
-  const { completeSubtask, addSubtask, getSubtasks, completeParentWithSubtasks } =
-    useBreakdown();
+  const { completeSubtask, addSubtask, getSubtasks } = useBreakdown();
+  // Overtime auto-prompt (User Stories 1 & 2). Reads the active task internally;
+  // `shouldPrompt` latches true once the timer crosses the estimate and stays
+  // true until `dismiss()` (or a breakdown exists).
+  const { shouldPrompt, dismiss } = useBreakdownPrompt();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
@@ -176,18 +177,12 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const subtaskEstimatedSeconds = getEstimateSeconds(
     activeSubtask?.estimatedDuration,
   );
-  // Whether this task has a breakdown at all — a live read so the subtask list
-  // and the "Break down task" overflow entry point appear/disappear as soon as
-  // a breakdown is created (the overflow item only shows when there is none).
-  const subtasksTable = useTable(SUBTASK_TABLE_ID);
-  const hasBreakdown = Object.values(subtasksTable).some(
-    (row) => row.parentTaskId === id,
-  );
-  // Live count of this task's unfinished subtasks — gates the direct-completion
-  // confirmation and feeds its "N subtasks are unfinished" copy (ticket 09).
-  const incompleteSubtaskCount = Object.values(subtasksTable).filter(
-    (row) => row.parentTaskId === id && !row.isCompleted,
-  ).length;
+  // Whether this task has a breakdown, and how many subtasks are still
+  // unfinished — via the shared selector (a live read), so the subtask list and
+  // the "Break down task" overflow entry point appear/disappear as soon as a
+  // breakdown is created, and the direct-completion confirmation gets its count.
+  const { hasBreakdown, incompleteCount: incompleteSubtaskCount } =
+    useSubtasks(id);
   // Parent total = sum across ALL the task's sessions' sub-sessions.
   const parentSessionsTable = useActiveTaskSessionsTable(id);
 
@@ -195,32 +190,42 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     cancel();
   };
 
-  const handleComplete = () => {
-    complete(id);
-  };
-
   /**
-   * MarkComplete tapped. With a breakdown that still has incomplete subtasks,
-   * confirm before finishing early (ticket 09); otherwise complete immediately,
-   * leaving non-broken-down completion exactly as it was.
+   * Complete the parent. A broken-down task surfaces the per-subtask summary on
+   * completion (User Story 22) — the same summary the last-subtask path shows;
+   * the `showSummary` flag also suppresses the active-session redirect below
+   * while it's open. Non-broken-down completion is unchanged.
    */
-  const handleMarkCompletePress = () => {
-    if (hasBreakdown && incompleteSubtaskCount > 0) {
-      setShowCompleteConfirm(true);
-      return;
-    }
-    handleComplete();
-  };
-
-  /**
-   * Confirmed early completion: mark all remaining subtasks completed locally
-   * (useBreakdown owns that), then complete the parent — the existing
-   * `complete` closes it in the Remote Source and finishes the session.
-   */
-  const handleConfirmCompleteWithSubtasks = async () => {
-    setShowCompleteConfirm(false);
-    completeParentWithSubtasks(id);
+  const completeTask = async () => {
+    if (hasBreakdown) setShowSummary(true);
     await complete(id);
+  };
+
+  // Direct parent completion while incomplete subtasks remain (ticket 09). The
+  // shared flow confirms first when the breakdown has unfinished subtasks, then
+  // marks them complete and runs `completeTask`; no breakdown → immediate.
+  const completeFlow = useCompleteWithSubtasks({
+    taskId: id,
+    hasBreakdown,
+    incompleteSubtaskCount,
+    onComplete: completeTask,
+  });
+
+  // Overtime auto-prompt (User Story 1): auto-open the breakdown sheet the
+  // moment the task crosses its estimate with no breakdown yet. It's the SAME
+  // sheet the overflow menu opens (one `showBreakdown`), so the two entry
+  // points never double-fire.
+  useEffect(() => {
+    if (shouldPrompt) setShowBreakdown(true);
+  }, [shouldPrompt]);
+
+  // Dismissing the sheet calls `dismiss()` so the overtime prompt never
+  // re-fires this session for this task (User Story 2) — and, while
+  // `shouldPrompt` is still latched true, stops the effect above from
+  // immediately reopening it.
+  const handleCloseBreakdown = () => {
+    setShowBreakdown(false);
+    dismiss();
   };
 
   /**
@@ -342,7 +347,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             </Button>
           )}
           <MarkCompleteButton
-            onPress={handleMarkCompletePress}
+            onPress={completeFlow.requestComplete}
             isDisabled={isCompleting}
           />
           <Button
@@ -417,7 +422,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
       <BreakdownSheet
         taskId={id}
         isOpen={showBreakdown}
-        onClose={() => setShowBreakdown(false)}
+        onClose={handleCloseBreakdown}
       />
 
       {/* Last subtask done → offer to extend the breakdown before finishing. */}
@@ -453,41 +458,13 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
       {/* Direct completion with incomplete subtasks remaining → confirm first,
           then mark the rest done and complete the parent (ticket 09). */}
-      <AlertDialog
-        isOpen={showCompleteConfirm}
-        onClose={() => setShowCompleteConfirm(false)}
-      >
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <Heading size="md">Complete task?</Heading>
-          </AlertDialogHeader>
-          <AlertDialogBody className="mt-2 mb-4">
-            <Text>
-              {incompleteSubtaskCount === 1
-                ? "1 subtask is unfinished. Completing the task will mark it complete."
-                : `${incompleteSubtaskCount} subtasks are unfinished. Completing the task will mark them complete.`}
-            </Text>
-          </AlertDialogBody>
-          <AlertDialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              action="secondary"
-              onPress={() => setShowCompleteConfirm(false)}
-              isDisabled={isCompleting}
-            >
-              <ButtonText>Keep working</ButtonText>
-            </Button>
-            <Button
-              action="positive"
-              onPress={handleConfirmCompleteWithSubtasks}
-              isDisabled={isCompleting}
-            >
-              <ButtonText>Complete task</ButtonText>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CompleteWithSubtasksDialog
+        isOpen={completeFlow.showConfirm}
+        onClose={completeFlow.cancel}
+        onConfirm={completeFlow.confirm}
+        incompleteSubtaskCount={incompleteSubtaskCount}
+        isCompleting={isCompleting}
+      />
 
       {/* Parent completed via the last-subtask flow → where the time went. */}
       <Actionsheet

@@ -109,7 +109,7 @@ export function BreakdownSheet({ taskId, isOpen, onClose }: BreakdownSheetProps)
         <VStack className="w-full gap-1 pb-2">
           <Heading size="md">Break down task</Heading>
           <Text size="sm" className="text-typography-500">
-            Split this into at least 2 subtasks.
+            Break this into at least 2 subtasks.
           </Text>
         </VStack>
 

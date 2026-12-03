@@ -1,6 +1,4 @@
 import { Check, CircleCheck, Plus, X } from "lucide-react-native";
-import { useTable } from "tinybase/ui-react";
-import { SUBTASK_TABLE_ID } from "@/store";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { HStack } from "@/components/ui/hstack";
 import { Icon } from "@/components/ui/icon";
@@ -8,6 +6,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { useBreakdown } from "../hooks/useBreakdown";
+import { useSubtasks } from "../hooks/useSubtasks";
 import type { Subtask } from "../types";
 
 /**
@@ -131,21 +130,9 @@ export function SubtaskList({
   onCompleteSubtask,
 }: SubtaskListProps) {
   const { addSubtask, removeSubtask, switchToSubtask } = useBreakdown();
-  // Live read so the list re-renders on complete / switch / add / remove.
-  const subtasksTable = useTable(SUBTASK_TABLE_ID);
-  const subtasks: Subtask[] = Object.entries(subtasksTable)
-    .filter(([, row]) => row.parentTaskId === taskId)
-    .map(([id, row]) => ({
-      id,
-      parentTaskId: row.parentTaskId as string,
-      title: row.title as string,
-      order: row.order as number,
-      ...(row.estimatedDuration !== undefined
-        ? { estimatedDuration: row.estimatedDuration as number }
-        : {}),
-      isCompleted: Boolean(row.isCompleted),
-    }))
-    .sort((a, b) => a.order - b.order);
+  // Live read via the shared selector so the list re-renders on complete /
+  // switch / add / remove.
+  const { subtasks } = useSubtasks(taskId);
 
   const handleAdd = () =>
     addSubtask(taskId, `Part ${subtasks.length + 1}`);
