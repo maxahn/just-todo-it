@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02, 07
 
@@ -28,3 +28,5 @@ Wire the UI for completing a subtask: a complete control per/active subtask that
 The state transitions live in `useBreakdown.completeSubtask` (tested in ticket `02`); this ticket is the UI prompt + wiring. Don't duplicate the session logic.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

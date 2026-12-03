@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02, 05
 
@@ -27,3 +27,5 @@ Add a "Break down into subtasks" action to the task detail view so the user can 
 Reuse the ticket `05` sheet and ticket `11` first-incomplete selection — no new logic beyond wiring.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

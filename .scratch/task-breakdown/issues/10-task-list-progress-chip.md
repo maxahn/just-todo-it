@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02
 
@@ -27,3 +27,5 @@ Broken-down tasks in the today list show a chip like "2/4" (completed vs. total 
 Prefer a tiny pure helper for "completed/total from subtasks" so it can be unit-tested at a seam.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

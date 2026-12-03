@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Schema: `subtasks` table and `subtaskId` on `sessions`
 
@@ -30,3 +30,5 @@ Add the local-only `subtasks` table and a nullable `subtaskId` column on `sessio
 Use the full word `subtask` everywhere — never abbreviate, and keep it distinct from `subSession` (spec Further Notes).
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

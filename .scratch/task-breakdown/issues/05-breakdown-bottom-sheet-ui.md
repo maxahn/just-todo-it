@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02
 
@@ -29,3 +29,5 @@ The shared bottom sheet that all three entry points open. Lets the user name sub
 UI ticket — no new hook test surface. Keep the business logic in `useBreakdown`; the sheet is presentation only.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

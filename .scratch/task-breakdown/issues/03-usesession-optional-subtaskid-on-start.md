@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 01
 
@@ -28,3 +28,5 @@ Thread an optional `subtaskId` through `useSession().start` onto the created ses
 Keep it minimal — do not add completeSubtask / re-attribution logic here; that belongs to `useBreakdown` (ticket `02`).
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

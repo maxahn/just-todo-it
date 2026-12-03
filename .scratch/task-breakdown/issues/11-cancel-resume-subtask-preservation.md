@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02
 
@@ -25,3 +25,5 @@ Cancelling during subtask work keeps the subtask rows and their completed sessio
 Don't change cancel semantics — just prove preservation and route the start through first-incomplete selection.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

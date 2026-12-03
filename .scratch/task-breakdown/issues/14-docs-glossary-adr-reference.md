@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 01, 02
 
@@ -27,3 +27,5 @@ Finalize the docs for the feature. ADR `docs/adr/0005-local-only-subtasks-for-ta
 Docs-only. Should land near the end so it reflects final seams; blocked on schema (`01`) and the primary hook (`02`).
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 01, 03
 
@@ -38,3 +38,5 @@ The primary logic seam for breakdown. A plain hook over TinyBase (no context/pro
 Orchestrate via `useSession` primitives rather than duplicating session lifecycle. Full words only: `subtask` vs `subSession`.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

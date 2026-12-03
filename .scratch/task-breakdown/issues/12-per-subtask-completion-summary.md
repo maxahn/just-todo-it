@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02
 
@@ -27,3 +27,5 @@ When all subtasks finish, show a summary of each subtask's name, time, and distr
 Keep deeper subtask analytics out (spec Out of Scope). Prefer a tested pure helper for the per-subtask rollup.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

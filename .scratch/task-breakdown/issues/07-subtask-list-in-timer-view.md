@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02, 06
 
@@ -32,3 +32,5 @@ Below the timer, a scrollable list of the parent's subtasks with completion stat
 Keep switch/add/remove logic in `useBreakdown`; this ticket is mostly wiring + list presentation.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

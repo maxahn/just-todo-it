@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02, 06
 
@@ -27,3 +27,5 @@ Let the user complete the parent task directly while incomplete subtasks remain,
 Reuse `useSession().complete` for the actual parent close — don't reimplement remote close. Keep the "mark all incomplete subtasks complete" step in `useBreakdown`.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.

@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 02
 
@@ -29,3 +29,5 @@ When a subtask is active (the active session has a `subtaskId`), `TaskTimer` sho
 This ticket and tickets `07`/`08`/`09` all touch `TaskTimer.tsx`; they are sequenced (07 blocked by 06, 08 by 07, 09 by 06) to avoid stacking merge conflicts in the same file.
 
 ## Comments
+
+Resolved — implemented on integration branch `feature/task-breakdown` (tip 83e12f2) and merged. Full suite green except two pre-existing unrelated baseline failures (`formatTime` cross-day, `useActiveSessionsQuery` shared-ID). Two-axis code review (Standards + Spec) run and all findings fixed.
