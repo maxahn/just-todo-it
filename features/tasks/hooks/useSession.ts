@@ -53,8 +53,13 @@ export function useSession() {
     return subSessionId;
   };
 
-  const startSession = (taskId: string) => {
-    const sessionId = store?.addRow(SESSION_TABLE_ID, { taskId });
+  const startSession = (taskId: string, subtaskId?: string) => {
+    const sessionId = store?.addRow(SESSION_TABLE_ID, {
+      taskId,
+      // Only attribute the session to a subtask when one is provided; omit the
+      // cell otherwise (don't write "").
+      ...(subtaskId ? { subtaskId } : {}),
+    });
     if (!sessionId) throw new Error("Failed to start session");
     setActiveSessionId(sessionId);
     startSubSession(sessionId);
@@ -78,9 +83,9 @@ export function useSession() {
 
   // --- public transitions ---------------------------------------------------
   /** Set the Active Task and open a Session with its first Sub-Session. */
-  const start = (taskId: string) => {
+  const start = (taskId: string, subtaskId?: string) => {
     setActiveTaskId(taskId);
-    startSession(taskId);
+    startSession(taskId, subtaskId);
   };
 
   /** Pause ends the current Sub-Session; resume opens a new one. */
