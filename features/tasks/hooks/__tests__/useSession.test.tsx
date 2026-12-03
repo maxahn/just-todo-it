@@ -21,6 +21,46 @@ beforeEach(() => {
   mockReopenTask.mockResolvedValue(undefined);
 });
 
+describe("useSession.start", () => {
+  test("creates a session row with the given subtaskId", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.start("t1", "sub1");
+    });
+
+    const sessionId = store.getValue("activeSessionId") as string;
+    expect(sessionId).toBeTruthy();
+    expect(store.getCell(SESSION_TABLE_ID, sessionId, "taskId")).toBe("t1");
+    expect(store.getCell(SESSION_TABLE_ID, sessionId, "subtaskId")).toBe("sub1");
+  });
+
+  test("creates a session row with no subtaskId cell when omitted", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.start("t1");
+    });
+
+    const sessionId = store.getValue("activeSessionId") as string;
+    expect(sessionId).toBeTruthy();
+    expect(store.getCell(SESSION_TABLE_ID, sessionId, "taskId")).toBe("t1");
+    expect(
+      store.getCell(SESSION_TABLE_ID, sessionId, "subtaskId"),
+    ).toBeUndefined();
+  });
+});
+
 describe("useSession.reopen", () => {
   test("reverses a session-based completion, keeping sub-sessions", async () => {
     const testStore = createTestStore();
