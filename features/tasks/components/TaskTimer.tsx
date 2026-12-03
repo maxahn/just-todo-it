@@ -26,6 +26,7 @@ import {
 } from "tinybase/ui-react";
 import { Session, SubSession, Subtask, Task, TaskExtra } from "../types";
 import {
+  useActiveSessionsQuery,
   useActiveSubSessionsQuery,
   useActiveTaskSessionsTable,
 } from "@/store/hooks/queries/useActiveSessionsQuery";
@@ -57,6 +58,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
 } from "@/components/ui/alert-dialog";
+import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
@@ -159,8 +161,13 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const { shouldPrompt, dismiss } = useBreakdownPrompt();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
-  const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
   const subSessionsTable = useResultTable(subSessionsQueryId);
+  const allTaskSessionsQueryId = useActiveSessionsQuery(id);
+  const allTaskSessions = useResultSortedRowIds(
+    allTaskSessionsQueryId,
+    "start",
+    false,
+  );
   const appState = useAppState();
   const estimatedSeconds = getEstimateSeconds(taskExtra?.estimatedDuration);
 
@@ -267,12 +274,11 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   useEffect(() => {
     if (appState === "active" && id) {
-      console.log({ subSessionsTable });
-      const totalSessionsDuration = sumSessionsDurationTable(subSessionsTable); // getTotalSessionsDuration();
-      console.log({ totalSessionsDuration });
+      const table = isSubtaskActive ? subSessionsTable : parentSessionsTable;
+      const totalSessionsDuration = sumSessionsDurationTable(table);
       setOffset(totalSessionsDuration);
     }
-  }, [appState, subSessionsTable]);
+  }, [appState, isSubtaskActive, subSessionsTable, parentSessionsTable]);
 
   useEffect(() => {
     if (appState === "active" && id) {
@@ -287,118 +293,126 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     return <Redirect href="/tabs/(tabs)/current-task" />;
 
   return (
-    <VStack className="flex-1 items-center gap-6 py-5">
-      <VStack
-        space="md"
-        className={`rounded-lg w-full border border-slate-100 bg-white p-4`}
-      >
-        <HStack className="justify-between items-start">
-          <VStack className="flex gap-3">
-            <Heading size="xl">{task?.content}</Heading>
-            <Heading size="lg" className="text-primary-300">
-              {task?.description}
-            </Heading>
-          </VStack>
-          {!hasBreakdown ? (
-            // Overflow entry point #2: "Break down task" opens the shared
-            // BreakdownSheet. Only offered while the task has no breakdown yet.
-            <Menu
-              placement="top"
-              offset={5}
-              trigger={(triggerProps) => (
-                <Button
-                  size="lg"
-                  variant="link"
-                  action="secondary"
-                  {...triggerProps}
-                >
-                  <ButtonIcon as={EllipsisVertical} />
-                </Button>
-              )}
-            >
-              <MenuItem
-                key="break-down"
-                textValue="Break down task"
-                onPress={() => setShowBreakdown(true)}
+    <ScrollViewScreenWrapper>
+      <VStack className="flex-1 items-center gap-6">
+        <VStack
+          space="md"
+          className={`rounded-lg w-full border border-slate-100 bg-white p-4`}
+        >
+          <HStack className="justify-between items-start">
+            <VStack className="flex gap-3">
+              <Heading size="xl">{task?.content}</Heading>
+              {task?.description ? (
+                <Heading size="lg" className="text-primary-300">
+                  {task?.description}
+                </Heading>
+              ) : null}
+              {activeSubtask ? (
+                <Heading size="lg" className="text-primary-600 pl-4">
+                  {activeSubtask.title}
+                </Heading>
+              ) : null}
+            </VStack>
+            {!hasBreakdown ? (
+              // Overflow entry point #2: "Break down task" opens the shared
+              // BreakdownSheet. Only offered while the task has no breakdown yet.
+              <Menu
+                placement="top"
+                offset={5}
+                trigger={(triggerProps) => (
+                  <Button
+                    size="lg"
+                    variant="link"
+                    action="secondary"
+                    {...triggerProps}
+                  >
+                    <ButtonIcon as={EllipsisVertical} />
+                  </Button>
+                )}
               >
-                <MenuItemLabel size="sm">Break down task</MenuItemLabel>
-              </MenuItem>
-            </Menu>
-          ) : null}
-        </HStack>
-      </VStack>
-      {isSubtaskActive ? (
-        // Dual display: prominent subtask elapsed (ring uses the subtask's
-        // own estimate; overtime is a color change via TimerDial, no prompt)
-        // + a secondary parent-total readout. `offset` is the active
-        // session's sub-session sum, i.e. the current subtask's elapsed time.
-        <VStack className="flex gap-2 items-center">
+                <MenuItem
+                  key="break-down"
+                  textValue="Break down task"
+                  onPress={() => setShowBreakdown(true)}
+                >
+                  <MenuItemLabel size="sm">Break down task</MenuItemLabel>
+                </MenuItem>
+              </Menu>
+            ) : null}
+          </HStack>
+        </VStack>
+        {isSubtaskActive ? (
+          // Dual display: prominent subtask elapsed (ring uses the subtask's
+          // own estimate; overtime is a color change via TimerDial, no prompt)
+          // + a secondary parent-total readout. `offset` is the active
+          // session's sub-session sum, i.e. the current subtask's elapsed time.
+          <VStack className="flex gap-2 items-center">
+            <Stopwatch
+              offset={offset}
+              estimatedSeconds={subtaskEstimatedSeconds}
+              isPaused={isTimerPaused}
+              onToggleIsPaused={togglePause}
+              hideControls
+            />
+            <ParentTotalReadout
+              offsetSeconds={parentTotalOffset}
+              isPaused={isTimerPaused}
+            />
+          </VStack>
+        ) : (
+          // No subtask active — single-timer behavior, exactly as before.
           <Stopwatch
             offset={offset}
-            estimatedSeconds={subtaskEstimatedSeconds}
+            estimatedSeconds={estimatedSeconds}
             isPaused={isTimerPaused}
             onToggleIsPaused={togglePause}
             hideControls
           />
-          <ParentTotalReadout
-            offsetSeconds={parentTotalOffset}
-            isPaused={isTimerPaused}
-          />
-        </VStack>
-      ) : (
-        // No subtask active — single-timer behavior, exactly as before.
-        <Stopwatch
-          offset={offset}
-          estimatedSeconds={estimatedSeconds}
-          isPaused={isTimerPaused}
-          onToggleIsPaused={togglePause}
-          hideControls
-        />
-      )}
-      {hasBreakdown ? (
-        // Subtask list below the timer: completion state, the active subtask,
-        // tap-to-switch, delete-if-not-started, and an always-visible "Add
-        // subtask" button at the bottom (ticket 07). The per-subtask complete
-        // control is added by ticket 08 inside SubtaskList's row.
-        <SubtaskList
-          taskId={id}
-          activeSubtaskId={activeSubtaskId}
-          onCompleteSubtask={handleCompleteSubtask}
-        />
-      ) : null}
-      <VStack className="w-full gap-3">
-        {isTimerPaused ? (
-          <Button size="lg" action="primary" onPress={togglePause}>
-            <ButtonIcon as={Play} />
-            <ButtonText>Resume</ButtonText>
-          </Button>
-        ) : (
-          <Button size="lg" action="secondary" onPress={togglePause}>
-            <ButtonIcon as={Pause} />
-            <ButtonText>Pause</ButtonText>
-          </Button>
         )}
-        <MarkCompleteButton
-          onPress={completeFlow.requestComplete}
-          isDisabled={isCompleting}
-        />
-        <Button
-          size="lg"
-          variant="outline"
-          action="negative"
-          onPress={handleCancelSession}
-        >
-          <ButtonText>Cancel Session</ButtonText>
-        </Button>
-        <Button
-          size="lg"
-          variant="link"
-          action="secondary"
-          onPress={() => setShowSessions(true)}
-        >
-          <ButtonText>Sessions</ButtonText>
-        </Button>
-        {/* {!hasBreakdown ? (
+        {hasBreakdown ? (
+          // Subtask list below the timer: completion state, the active subtask,
+          // tap-to-switch, delete-if-not-started, and an always-visible "Add
+          // subtask" button at the bottom (ticket 07). The per-subtask complete
+          // control is added by ticket 08 inside SubtaskList's row.
+          <SubtaskList
+            taskId={id}
+            activeSubtaskId={activeSubtaskId}
+            onCompleteSubtask={handleCompleteSubtask}
+          />
+        ) : null}
+        <VStack className="w-full gap-3">
+          {isTimerPaused ? (
+            <Button size="lg" action="primary" onPress={togglePause}>
+              <ButtonIcon as={Play} />
+              <ButtonText>Resume</ButtonText>
+            </Button>
+          ) : (
+            <Button size="lg" action="secondary" onPress={togglePause}>
+              <ButtonIcon as={Pause} />
+              <ButtonText>Pause</ButtonText>
+            </Button>
+          )}
+          <MarkCompleteButton
+            onPress={completeFlow.requestComplete}
+            isDisabled={isCompleting}
+          />
+          <Button
+            size="lg"
+            variant="outline"
+            action="negative"
+            onPress={handleCancelSession}
+          >
+            <ButtonText>Cancel Session</ButtonText>
+          </Button>
+          <Button
+            size="lg"
+            variant="link"
+            action="secondary"
+            onPress={() => setShowSessions(true)}
+          >
+            <ButtonText>Sessions</ButtonText>
+          </Button>
+          {/* {!hasBreakdown ? (
           // Overflow entry point #2: "Break down task" opens the shared
           // BreakdownSheet. Only offered while the task has no breakdown yet.
           <Menu
@@ -425,85 +439,89 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             </MenuItem>
           </Menu>
         ) : null} */}
-      </VStack>
+        </VStack>
 
-      <Actionsheet isOpen={showSessions} onClose={() => setShowSessions(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-          <Heading size="md" className="mb-3">
-            Sessions
-          </Heading>
-          <ActionsheetFlatList
-            data={sessions}
-            keyExtractor={(item: string) => item}
-            contentContainerStyle={{ gap: 8 }}
-            renderItem={({ item }: { item: string }) => (
-              <SubSessionRow item={item} />
-            )}
-          />
-        </ActionsheetContent>
-      </Actionsheet>
+        <Actionsheet
+          isOpen={showSessions}
+          onClose={() => setShowSessions(false)}
+        >
+          <ActionsheetBackdrop />
+          <ActionsheetContent>
+            <ActionsheetDragIndicatorWrapper>
+              <ActionsheetDragIndicator />
+            </ActionsheetDragIndicatorWrapper>
+            <Heading size="md" className="mb-3">
+              Sessions
+            </Heading>
+            <ActionsheetFlatList
+              data={allTaskSessions}
+              keyExtractor={(item: string) => item}
+              contentContainerStyle={{ gap: 8 }}
+              renderItem={({ item }: { item: string }) => (
+                <SubSessionRow item={item} />
+              )}
+            />
+          </ActionsheetContent>
+        </Actionsheet>
 
-      <BreakdownSheet
-        taskId={id}
-        isOpen={showBreakdown}
-        onClose={handleCloseBreakdown}
-      />
+        <BreakdownSheet
+          taskId={id}
+          isOpen={showBreakdown}
+          onClose={handleCloseBreakdown}
+        />
 
-      {/* Last subtask done → offer to extend the breakdown before finishing. */}
-      <AlertDialog isOpen={showAddAnother} onClose={handleDeclineAddAnother}>
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <Heading size="md">Add another subtask?</Heading>
-          </AlertDialogHeader>
-          <AlertDialogBody className="mt-2 mb-4">
-            <Text>
-              {`You've completed every subtask. Add another to keep going, or finish the task.`}
-            </Text>
-          </AlertDialogBody>
-          <AlertDialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              action="secondary"
-              onPress={handleDeclineAddAnother}
-              isDisabled={isCompleting}
-            >
-              <ButtonText>Finish task</ButtonText>
-            </Button>
-            <Button action="primary" onPress={handleAddAnother}>
-              <ButtonText>Add subtask</ButtonText>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {/* Last subtask done → offer to extend the breakdown before finishing. */}
+        <AlertDialog isOpen={showAddAnother} onClose={handleDeclineAddAnother}>
+          <AlertDialogBackdrop />
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <Heading size="md">Add another subtask?</Heading>
+            </AlertDialogHeader>
+            <AlertDialogBody className="mt-2 mb-4">
+              <Text>
+                {`You've completed every subtask. Add another to keep going, or finish the task.`}
+              </Text>
+            </AlertDialogBody>
+            <AlertDialogFooter className="gap-2">
+              <Button
+                variant="outline"
+                action="secondary"
+                onPress={handleDeclineAddAnother}
+                isDisabled={isCompleting}
+              >
+                <ButtonText>Finish task</ButtonText>
+              </Button>
+              <Button action="primary" onPress={handleAddAnother}>
+                <ButtonText>Add subtask</ButtonText>
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
-      {/* Direct completion with incomplete subtasks remaining → confirm first,
+        {/* Direct completion with incomplete subtasks remaining → confirm first,
           then mark the rest done and complete the parent (ticket 09). */}
-      <CompleteWithSubtasksDialog
-        isOpen={completeFlow.showConfirm}
-        onClose={completeFlow.cancel}
-        onConfirm={completeFlow.confirm}
-        incompleteSubtaskCount={incompleteSubtaskCount}
-        isCompleting={isCompleting}
-      />
+        <CompleteWithSubtasksDialog
+          isOpen={completeFlow.showConfirm}
+          onClose={completeFlow.cancel}
+          onConfirm={completeFlow.confirm}
+          incompleteSubtaskCount={incompleteSubtaskCount}
+          isCompleting={isCompleting}
+        />
 
-      {/* Parent completed via the last-subtask flow → where the time went. */}
-      <Actionsheet isOpen={showSummary} onClose={() => setShowSummary(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-          <VStack className="w-full p-2 gap-3">
-            <Heading size="md">Task complete</Heading>
-            <SubtaskCompletionSummary taskId={id} />
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
-    </VStack>
+        {/* Parent completed via the last-subtask flow → where the time went. */}
+        <Actionsheet isOpen={showSummary} onClose={() => setShowSummary(false)}>
+          <ActionsheetBackdrop />
+          <ActionsheetContent>
+            <ActionsheetDragIndicatorWrapper>
+              <ActionsheetDragIndicator />
+            </ActionsheetDragIndicatorWrapper>
+            <VStack className="w-full p-2 gap-3">
+              <Heading size="md">Task complete</Heading>
+              <SubtaskCompletionSummary taskId={id} />
+            </VStack>
+          </ActionsheetContent>
+        </Actionsheet>
+      </VStack>
+    </ScrollViewScreenWrapper>
   );
 }

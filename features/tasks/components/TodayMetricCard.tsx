@@ -8,12 +8,8 @@ import {
   useCompletedTodayTasks,
   type TodayMetrics,
 } from "@/store/hooks/queries/useDashboard";
-import {
-  formatDurationMinutes,
-  formatDurationSeconds,
-} from "../utils/formatDuration";
+import { formatDurationMinutes } from "../utils/formatDuration";
 import type { LucideIcon } from "lucide-react-native";
-import { ProgressBar } from "@/components/tempo";
 
 interface MetricCellProps {
   icon: LucideIcon;
@@ -70,9 +66,6 @@ export function TodayMetricCard({ metrics }: TodayMetricCardProps) {
   const formattedEstimatedTime = formatDurationMinutes(totalEstimatedMinutes);
   const formattedSpentTime = formatDurationMinutes(totalRecordedSeconds / 60);
 
-  const pctProgress =
-    totalRecordedSeconds / (Math.max(totalEstimatedMinutes, 1) * 60);
-
   return (
     <Card className="rounded-2xl p-4 gap-2" variant="filled">
       <Text className="text-2xl font-bold mb-1">Today</Text>
@@ -95,12 +88,6 @@ export function TodayMetricCard({ metrics }: TodayMetricCardProps) {
             subtext={`${numberOfCompletedTasks} tasks completed`}
           />
         </HStack>
-        {totalEstimatedMinutes > 0 ? (
-          <ProgressBar
-            progressPct={pctProgress}
-            targetLabel={`Target window: `}
-          />
-        ) : null}
       </VStack>
     </Card>
   );

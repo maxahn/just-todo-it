@@ -5,12 +5,16 @@ import {
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
+import { VStack } from "@/components/ui/vstack";
 import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { CheckIcon, Plus, Minus, ListTree } from "lucide-react-native";
+import { ListTree, Play, Repeat } from "lucide-react-native";
 import { useState } from "react";
+import { StatusChip } from "@/components/tempo";
 import { BreakdownSheet } from "./BreakdownSheet";
 import { CompleteWithSubtasksDialog } from "./CompleteWithSubtasksDialog";
+import { FlexibleDurationInput } from "./FlexibleDurationInput";
+import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
 import { useActiveTask } from "../hooks/useActiveTask";
 import { useBreakdown } from "../hooks/useBreakdown";
 import { useCompleteWithSubtasks } from "../hooks/useCompleteWithSubtasks";
@@ -77,12 +81,6 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
     onComplete: handleCompleteTask,
   });
 
-  const handleIncrementDuration = (amount: number) => {
-    // Nudges start from 0 when there is no estimate; nudging to <= 0 clears it.
-    const next = (estimatedDuration ?? 0) + amount;
-    setEstimatedDuration(id, next <= 0 ? null : next);
-  };
-
   const handleStartTask = async () => {
     // A pre-broken-down task resumes on its first incomplete subtask (US 23);
     // a task with no breakdown gets a bare, unattributed session.
@@ -93,59 +91,56 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
     <Card className="rounded-xl p-6 gap-4" variant="filled">
       <HStack className="justify-between items-center">
         <Text className="text-2xl font-bold">Current Task</Text>
-        <Button
-          action="positive"
-          variant="outline"
-          size="sm"
-          className="rounded-full h-8 w-8"
-          isDisabled={isCompleting}
-          onPress={completeFlow.requestComplete}
-        >
-          <ButtonIcon as={CheckIcon} />
-        </Button>
       </HStack>
-      <Card className="rounded-xl p-6 mt-3 ">
+      <Card className="rounded-xl p-6 mt-3 gap-2">
+        {task?.dueIsRecurring ? (
+          <StatusChip label="Recurring" tone="neutral" icon={Repeat} />
+        ) : null}
         <Text className="text-xl font-bold">{content}</Text>
         {task?.dueDate ? (
           <HStack className="gap-2">
             <Text
               size="sm"
-              className={`text-right font-bold mt-2 ${overdue ? "text-error-600" : "text-success-500"} `}
+              className={`text-right font-bold ${overdue ? "text-error-600" : "text-success-500"} `}
             >
               {getHumanReadableDate(task.dueDate)}
             </Text>
           </HStack>
         ) : null}
         {description ? (
-          <Text size="md" className="text-typography-500 mt-2">
+          <Text size="md" className="text-typography-500">
             {description}
           </Text>
         ) : null}
       </Card>
-      <HStack className="justify-between items-center">
-        <Text>Time Estimation</Text>
-        <HStack className="gap-2 items-center">
+      <VStack className="gap-1.5">
+        <Text className="text-sm text-typography-500">Estimate</Text>
+        {estimatedDuration != null ? (
+          <VStack className="gap-1.5">
+            <FlexibleDurationInput
+              value={estimatedDuration}
+              onChange={(mins) => setEstimatedDuration(id, mins)}
+            />
+            <Button
+              size="sm"
+              variant="link"
+              action="secondary"
+              onPress={() => setEstimatedDuration(id, null)}
+            >
+              <ButtonText>Remove estimate</ButtonText>
+            </Button>
+          </VStack>
+        ) : (
           <Button
-            className="rounded-full w-1"
-            onPress={() => handleIncrementDuration(-5)}
-            action="secondary"
+            size="sm"
             variant="outline"
-          >
-            <ButtonIcon as={Minus} />
-          </Button>
-          <Text className="font-bold">
-            {estimatedDuration != null ? `${estimatedDuration}m` : "Not set"}
-          </Text>
-          <Button
-            className="rounded-full w-1"
-            onPress={() => handleIncrementDuration(5)}
             action="secondary"
-            variant="outline"
+            onPress={() => setEstimatedDuration(id, 25)}
           >
-            <ButtonIcon as={Plus} />
+            <ButtonText>Add estimate</ButtonText>
           </Button>
-        </HStack>
-      </HStack>
+        )}
+      </VStack>
       {stats ? (
         <HStack className="justify-between items-center">
           <Text className={`font-bold ${avgColor}`}>
@@ -181,14 +176,22 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           <ButtonText>Break down into subtasks</ButtonText>
         </Button>
       )}
-      <HStack className="flex gap-2">
-        <Button size="xl" className="flex-1" onPress={handleStartTask}>
-          <ButtonText>Start Task</ButtonText>
-        </Button>
-        <Button size="xl" action="secondary" onPress={onDefer}>
-          <ButtonIcon as={ChevronsRightIcon} />
-        </Button>
-      </HStack>
+      <VStack className="gap-2">
+        <HStack className="flex gap-2">
+          <Button size="xl" className="flex-1" onPress={handleStartTask}>
+            <ButtonIcon as={Play} className="text-typography-0 mr-1" />
+            <ButtonText>Start Task</ButtonText>
+          </Button>
+          <Button size="xl" action="secondary" onPress={onDefer}>
+            <ButtonIcon as={ChevronsRightIcon} />
+            <ButtonText>Defer</ButtonText>
+          </Button>
+        </HStack>
+        <MarkCompleteButton
+          onPress={completeFlow.requestComplete}
+          isDisabled={isCompleting}
+        />
+      </VStack>
       <BreakdownSheet
         taskId={id}
         isOpen={isBreakdownOpen}
