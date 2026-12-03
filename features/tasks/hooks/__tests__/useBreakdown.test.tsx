@@ -1,6 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { createTestStore, testStoreWrapper } from "@/test-utils/testStore";
-import { SESSION_TABLE_ID, SUBTASK_TABLE_ID } from "@/store";
+import {
+  SESSION_TABLE_ID,
+  SUB_SESSION_TABLE_ID,
+  SUBTASK_TABLE_ID,
+} from "@/store";
 import { useBreakdown } from "../useBreakdown";
 import { useSession } from "../useSession";
 
@@ -216,6 +220,101 @@ describe("useBreakdown.removeSubtask", () => {
       result.current.breakdown.removeSubtask(ids[1]);
     });
     expect(store.hasRow(SUBTASK_TABLE_ID, ids[1])).toBe(false);
+  });
+});
+
+describe("useBreakdown.getFirstIncompleteSubtaskId", () => {
+  test("returns the first incomplete subtask id; undefined when all complete or no breakdown", async () => {
+    const testStore = createTestStore();
+    const { result } = await renderBreakdown(testStore);
+
+    // No breakdown yet.
+    expect(result.current.breakdown.getFirstIncompleteSubtaskId("t1")).toBeUndefined();
+
+    let ids: string[] = [];
+    await act(async () => {
+      ids = result.current.breakdown.createBreakdown("t1", [
+        { title: "Part 1" },
+        { title: "Part 2" },
+      ]);
+    });
+    // First incomplete is the first subtask.
+    expect(result.current.breakdown.getFirstIncompleteSubtaskId("t1")).toBe(
+      ids[0],
+    );
+
+    // After completing the first, selection advances to the second.
+    await act(async () => {
+      result.current.session.start("t1", ids[0]);
+    });
+    await act(async () => {
+      result.current.breakdown.completeSubtask(ids[0]);
+    });
+    expect(result.current.breakdown.getFirstIncompleteSubtaskId("t1")).toBe(
+      ids[1],
+    );
+
+    // All complete -> undefined.
+    await act(async () => {
+      result.current.breakdown.completeSubtask(ids[1]);
+    });
+    expect(
+      result.current.breakdown.getFirstIncompleteSubtaskId("t1"),
+    ).toBeUndefined();
+  });
+});
+
+describe("useBreakdown cancel preservation", () => {
+  test("cancelling mid-subtask preserves subtask rows and completed subtask sessions", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    const { result } = await renderBreakdown(testStore);
+
+    // Start a session and break the task down into two subtasks.
+    await act(async () => {
+      result.current.session.start("t1");
+    });
+    let ids: string[] = [];
+    await act(async () => {
+      ids = result.current.breakdown.createBreakdown("t1", [
+        { title: "Part 1" },
+        { title: "Part 2" },
+      ]);
+    });
+
+    // Finish subtask 1: its session is completed and a new session starts on
+    // subtask 2 (the one we then cancel on).
+    const completedSessionId = store.getValue("activeSessionId") as string;
+    await act(async () => {
+      result.current.breakdown.completeSubtask(ids[0]);
+    });
+    const activeSessionId = store.getValue("activeSessionId") as string;
+    expect(activeSessionId).not.toBe(completedSessionId);
+
+    // Cancel mid-subtask-2.
+    await act(async () => {
+      result.current.session.cancel();
+    });
+
+    // Subtask rows survive the cancel.
+    expect(result.current.breakdown.getSubtasks("t1")).toHaveLength(2);
+    // The completed subtask-1 session (and its subtaskId attribution) is intact.
+    expect(store.hasRow(SESSION_TABLE_ID, completedSessionId)).toBe(true);
+    expect(
+      store.getCell(SESSION_TABLE_ID, completedSessionId, "completedAt"),
+    ).toBeTruthy();
+    expect(
+      store.getCell(SESSION_TABLE_ID, completedSessionId, "subtaskId"),
+    ).toBe(ids[0]);
+    // The completed subtask-1 sub-session (recorded time) is preserved.
+    const subSessions = store.getTable(SUB_SESSION_TABLE_ID);
+    const preserved = Object.values(subSessions).filter(
+      (ss) => ss.sessionId === completedSessionId && ss.end,
+    );
+    expect(preserved.length).toBeGreaterThan(0);
+    // Subtask-1 remains completed; no session is active after cancel.
+    expect(store.getCell(SUBTASK_TABLE_ID, ids[0], "isCompleted")).toBe(true);
+    expect(store.getValue("activeSessionId")).toBe("");
   });
 });
 

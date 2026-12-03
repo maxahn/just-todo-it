@@ -13,6 +13,7 @@ import {
 } from "@/util/date/parseFromDate";
 import { isOverdue } from "../utils/isOverdue";
 import { useActiveTask } from "../hooks/useActiveTask";
+import { useBreakdown } from "../hooks/useBreakdown";
 import { useSession } from "../hooks/useSession";
 import { useTaskTimeSpent } from "@/store/hooks/queries/useDashboard";
 import {
@@ -44,6 +45,7 @@ export function TaskListItem({
   const taskExtra = useRow(TASK_EXTRA_TABLE_ID, id) as TaskExtra;
   const { setEstimatedDuration } = useActiveTask();
   const { isCompleting, complete, start } = useSession();
+  const { getFirstIncompleteSubtaskId } = useBreakdown();
   const timeSpentSeconds = useTaskTimeSpent(id);
 
   const dueDate = task?.dueDate ? parseFromDateString(task.dueDate) : null;
@@ -59,7 +61,8 @@ export function TaskListItem({
     transform: [{ rotate: `${chevronRotation.value}deg` }],
   }));
 
-  const handleStartTimer = () => start(id);
+  // A pre-broken-down task resumes on its first incomplete subtask (US 23).
+  const handleStartTimer = () => start(id, getFirstIncompleteSubtaskId(id));
 
   const handleComplete = async () => {
     try {

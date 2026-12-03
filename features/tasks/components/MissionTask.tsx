@@ -9,6 +9,7 @@ import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { CheckIcon, Plus, Minus } from "lucide-react-native";
 import { useActiveTask } from "../hooks/useActiveTask";
+import { useBreakdown } from "../hooks/useBreakdown";
 import { useSession } from "../hooks/useSession";
 import { useRow } from "tinybase/ui-react";
 import { TASK_EXTRA_TABLE_ID, TASK_TABLE_ID } from "@/store";
@@ -30,6 +31,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
 
   const { isCompleting, complete, start } = useSession();
   const { setEstimatedDuration } = useActiveTask();
+  const { getFirstIncompleteSubtaskId } = useBreakdown();
 
   const estimatedDuration = taskExtra?.estimatedDuration;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
@@ -59,7 +61,9 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
   };
 
   const handleStartTask = async () => {
-    start(id);
+    // A pre-broken-down task resumes on its first incomplete subtask (US 23);
+    // a task with no breakdown gets a bare, unattributed session.
+    start(id, getFirstIncompleteSubtaskId(id));
   };
 
   return (
