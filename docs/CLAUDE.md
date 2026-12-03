@@ -67,7 +67,10 @@ Rows keyed by Todoist task ID. Fields: `id`, `content`, `description`, `priority
 Rows keyed by task ID. Fields: `estimatedDuration` (minutes, **optional — no default**; absent means "no estimate"), `anxietyLevel`, `difficulty`. `anxietyLevel` and `difficulty` are user-entered and local-only. `estimatedDuration` is the exception: it is **two-way synced** with the task's native Todoist duration — pull overwrites/clears it, and in-app edits push back (ADR 0004).
 
 ### `sessions` — Work sessions
-One session = one continuous attempt to work on a task. Fields: `id`, `taskId`.
+One session = one continuous attempt to work on a task. Fields: `id`, `taskId`, `subtaskId` (nullable — set when the session is attributed to a specific subtask of a broken-down task; absent/empty means a pre-breakdown session). The active session's `subtaskId` is set (re-attribution, no new session) when a task is broken down mid-session, and threaded in via `useSession().start(taskId, subtaskId?)` for subsequent subtasks.
+
+### `subtasks` — Local-only task breakdown items (ADR 0005)
+Rows for the children created when a user breaks a task down. Fields: `id`, `parentTaskId`, `title`, `order` (0-based sequence), `estimatedDuration` (minutes, **optional — no default**, same convention as `tasks_extra.estimatedDuration`), `isCompleted` (default `false`). Subtasks are **local-only** — not synced to Todoist, distinct from Todoist's native sub-tasks (via `parentId`), and not carried over to recurring task occurrences. **Sync-exclusion invariant:** subtasks are excluded from sync reconciliation — a full-sync prune-by-absence of a parent task does **not** delete its subtask rows (`cascadeDeleteTask` touches only `tasks`/`tasks_extra`); subtask rows cascade only when a `tasks` row is explicitly deleted by the app, never as a side effect of a sync. Logic lives in the `useBreakdown` hook; see GLOSSARY `Subtask`/`Breakdown`.
 
 ### `sub_sessions` — Timer segments within a session
 Pausing the timer ends the current sub-session; resuming starts a new one. Fields: `id`, `sessionId`, `start` (ISO), `end` (ISO), `distractionCount`, `taskCompleted`.
@@ -106,7 +109,7 @@ The app depends on the `TaskRemoteSource` interface (`pullChanges`, `closeTask`,
   - Incremental syncs delete solely via the per-item `isDeleted` flag. A **successful full sync** additionally reconciles by absence (local task ids missing from the full payload are pruned); this delete-by-absence happens only on a successful full sync, never on a partial/incremental one.
   - If the server rejects a stale token (HTTP 4xx), `TodoistRemoteSource` transparently retries once with `"*"` and reports the result as a full sync; a network failure (not an `HttpError`) propagates so the caller keeps its last-good state.
 - Local → Remote: task completion is pushed back via `remoteSource.closeTask(id)` inside `useSession().complete()`; and the **estimated duration** is pushed back via `remoteSource.updateTaskDuration(id, minutes | null)` from `useActiveTask().setEstimatedDuration` — an immediate, fire-and-forget POST (local write first, rejection logged, never reverted), the duration-only firing of ADR 0002's deferred outbound engine (ADR 0004). No other field is pushed.
-- Local-only data: `anxietyLevel` / `difficulty` on `tasks_extra`, `sessions`, `sub_sessions`, `distractions` (`tasks_extra.estimatedDuration` is the exception — it syncs back)
+- Local-only data: `anxietyLevel` / `difficulty` on `tasks_extra`, `sessions`, `sub_sessions`, `distractions`, `subtasks` (`tasks_extra.estimatedDuration` is the exception — it syncs back). `subtasks` are additionally excluded from sync reconciliation — see the `subtasks` table above and ADR 0005.
 
 **Known trade-off (stale completion):** a non-recurring task completed *outside* the app arrives in one sync with `checked = true` and is then dropped from subsequent payloads. The app upserts it once (the `isCompleted` row filter hides it) and never hears about it again. If that one sync is missed, the task lingers locally as stale-incomplete until the next full resync reconciles it away.
 
