@@ -261,6 +261,26 @@ export function useBreakdown() {
     return { lastSubtask: true };
   };
 
+  /**
+   * Mark every incomplete subtask of a parent completed — the local
+   * bookkeeping for "complete the parent directly while incomplete subtasks
+   * remain" (User Story 15). Mark-ONLY: it does NOT end the active Session, does
+   * NOT complete the parent task, and does NOT touch the Remote Source. The UI
+   * composes it with `useSession().complete(taskId)`, which owns the parent's
+   * local completion + remote close. No-op when the task has no breakdown or
+   * every subtask is already completed.
+   */
+  const completeParentWithSubtasks = (taskId: string) => {
+    if (!store) throw new Error("No store");
+    for (const subtask of readSubtasks(taskId)) {
+      if (!subtask.isCompleted) {
+        store.setPartialRow(SUBTASK_TABLE_ID, subtask.id, {
+          isCompleted: true,
+        });
+      }
+    }
+  };
+
   return {
     createBreakdown,
     addSubtask,
@@ -269,5 +289,6 @@ export function useBreakdown() {
     switchToSubtask,
     getFirstIncompleteSubtaskId,
     completeSubtask,
+    completeParentWithSubtasks,
   };
 }

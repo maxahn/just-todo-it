@@ -138,6 +138,11 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   // can answer the prompt or read the summary.
   const [showAddAnother, setShowAddAnother] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  // Direct parent completion while incomplete subtasks remain (ticket 09). The
+  // MarkComplete affordance routes through a confirmation when the task has a
+  // breakdown with unfinished subtasks; a task with no breakdown completes
+  // immediately, exactly as before.
+  const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [offset, setOffset] = useState(0);
   const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
@@ -149,7 +154,8 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     cancel,
     start,
   } = useSession();
-  const { completeSubtask, addSubtask, getSubtasks } = useBreakdown();
+  const { completeSubtask, addSubtask, getSubtasks, completeParentWithSubtasks } =
+    useBreakdown();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
@@ -177,6 +183,11 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   const hasBreakdown = Object.values(subtasksTable).some(
     (row) => row.parentTaskId === id,
   );
+  // Live count of this task's unfinished subtasks — gates the direct-completion
+  // confirmation and feeds its "N subtasks are unfinished" copy (ticket 09).
+  const incompleteSubtaskCount = Object.values(subtasksTable).filter(
+    (row) => row.parentTaskId === id && !row.isCompleted,
+  ).length;
   // Parent total = sum across ALL the task's sessions' sub-sessions.
   const parentSessionsTable = useActiveTaskSessionsTable(id);
 
@@ -186,6 +197,30 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   const handleComplete = () => {
     complete(id);
+  };
+
+  /**
+   * MarkComplete tapped. With a breakdown that still has incomplete subtasks,
+   * confirm before finishing early (ticket 09); otherwise complete immediately,
+   * leaving non-broken-down completion exactly as it was.
+   */
+  const handleMarkCompletePress = () => {
+    if (hasBreakdown && incompleteSubtaskCount > 0) {
+      setShowCompleteConfirm(true);
+      return;
+    }
+    handleComplete();
+  };
+
+  /**
+   * Confirmed early completion: mark all remaining subtasks completed locally
+   * (useBreakdown owns that), then complete the parent — the existing
+   * `complete` closes it in the Remote Source and finishes the session.
+   */
+  const handleConfirmCompleteWithSubtasks = async () => {
+    setShowCompleteConfirm(false);
+    completeParentWithSubtasks(id);
+    await complete(id);
   };
 
   /**
@@ -307,7 +342,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             </Button>
           )}
           <MarkCompleteButton
-            onPress={handleComplete}
+            onPress={handleMarkCompletePress}
             isDisabled={isCompleting}
           />
           <Button
@@ -411,6 +446,44 @@ export default function TaskTimer({ id }: TaskTimerProps) {
             </Button>
             <Button action="primary" onPress={handleAddAnother}>
               <ButtonText>Add subtask</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Direct completion with incomplete subtasks remaining → confirm first,
+          then mark the rest done and complete the parent (ticket 09). */}
+      <AlertDialog
+        isOpen={showCompleteConfirm}
+        onClose={() => setShowCompleteConfirm(false)}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="md">Complete task?</Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2 mb-4">
+            <Text>
+              {incompleteSubtaskCount === 1
+                ? "1 subtask is unfinished. Completing the task will mark it complete."
+                : `${incompleteSubtaskCount} subtasks are unfinished. Completing the task will mark them complete.`}
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              action="secondary"
+              onPress={() => setShowCompleteConfirm(false)}
+              isDisabled={isCompleting}
+            >
+              <ButtonText>Keep working</ButtonText>
+            </Button>
+            <Button
+              action="positive"
+              onPress={handleConfirmCompleteWithSubtasks}
+              isDisabled={isCompleting}
+            >
+              <ButtonText>Complete task</ButtonText>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

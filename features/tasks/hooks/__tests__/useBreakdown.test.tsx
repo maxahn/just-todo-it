@@ -361,6 +361,58 @@ describe("useBreakdown cancel preservation", () => {
   });
 });
 
+describe("useBreakdown.completeParentWithSubtasks", () => {
+  test("marks every incomplete subtask of the parent completed, leaving already-completed ones and other parents untouched; does not complete the parent task itself", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    const { result } = await renderBreakdown(testStore);
+
+    let ids: string[] = [];
+    await act(async () => {
+      ids = result.current.breakdown.createBreakdown("t1", [
+        { title: "Part 1" },
+        { title: "Part 2" },
+        { title: "Part 3" },
+      ]);
+    });
+    // A subtask belonging to a DIFFERENT parent — must stay incomplete.
+    let otherIds: string[] = [];
+    await act(async () => {
+      otherIds = result.current.breakdown.createBreakdown("t2", [
+        { title: "Other 1" },
+        { title: "Other 2" },
+      ]);
+    });
+    // Complete the first subtask up front so one is already done.
+    await act(async () => {
+      store.setCell(SUBTASK_TABLE_ID, ids[0], "isCompleted", true);
+    });
+
+    await act(async () => {
+      result.current.breakdown.completeParentWithSubtasks("t1");
+    });
+
+    // Every subtask of the parent is now completed.
+    expect(
+      result.current.breakdown
+        .getSubtasks("t1")
+        .every((s) => s.isCompleted),
+    ).toBe(true);
+    // The other parent's subtasks are untouched.
+    expect(
+      result.current.breakdown
+        .getSubtasks("t2")
+        .every((s) => !s.isCompleted),
+    ).toBe(true);
+    expect(store.getCell(SUBTASK_TABLE_ID, otherIds[0], "isCompleted")).toBe(
+      false,
+    );
+    // Mark-only: the parent TASK is not completed here (the UI composes this
+    // with useSession().complete for the remote close).
+    expect(store.getCell("tasks", "t1", "isCompleted")).toBeUndefined();
+  });
+});
+
 describe("useBreakdown.completeSubtask", () => {
   test("mid-list: marks completed, ends current session, starts new session on next incomplete subtask", async () => {
     const testStore = createTestStore();

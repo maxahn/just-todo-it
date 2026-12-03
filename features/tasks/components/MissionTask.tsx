@@ -7,6 +7,15 @@ import { Card } from "@/components/ui/card";
 import { HStack } from "@/components/ui/hstack";
 import { ChevronsRightIcon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { Heading } from "@/components/ui/heading";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from "@/components/ui/alert-dialog";
 import { CheckIcon, Plus, Minus, ListTree } from "lucide-react-native";
 import { useState } from "react";
 import { BreakdownSheet } from "./BreakdownSheet";
@@ -33,15 +42,20 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
 
   const { isCompleting, complete, start } = useSession();
   const { setEstimatedDuration } = useActiveTask();
-  const { getFirstIncompleteSubtaskId, getSubtasks } = useBreakdown();
+  const { getFirstIncompleteSubtaskId, getSubtasks, completeParentWithSubtasks } =
+    useBreakdown();
 
   // Pre-session breakdown entry point (User Stories 3, 23). When the task is
   // already broken down we only reflect that — breakdowns are permanent, so the
   // action disables rather than reopening the sheet.
   const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+  // Direct completion with incomplete subtasks remaining confirms first
+  // (ticket 09); a task with no breakdown completes immediately as before.
+  const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const subtasks = getSubtasks(id);
   const hasBreakdown = subtasks.length > 0;
   const completedSubtaskCount = subtasks.filter((s) => s.isCompleted).length;
+  const incompleteSubtaskCount = subtasks.length - completedSubtaskCount;
 
   const estimatedDuration = taskExtra?.estimatedDuration;
   const recurringStats = useRecurringTaskStats(id, estimatedDuration);
@@ -62,6 +76,25 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
     } catch (error) {
       console.log({ error });
     }
+  };
+
+  /**
+   * Complete tapped. Confirm first when a breakdown still has incomplete
+   * subtasks (ticket 09); otherwise complete immediately as before.
+   */
+  const handleCompletePress = () => {
+    if (hasBreakdown && incompleteSubtaskCount > 0) {
+      setShowCompleteConfirm(true);
+      return;
+    }
+    handleCompleteTask();
+  };
+
+  /** Confirmed early completion: mark remaining subtasks done, then complete. */
+  const handleConfirmCompleteWithSubtasks = async () => {
+    setShowCompleteConfirm(false);
+    completeParentWithSubtasks(id);
+    await handleCompleteTask();
   };
 
   const handleIncrementDuration = (amount: number) => {
@@ -86,7 +119,7 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
           size="sm"
           className="rounded-full h-8 w-8"
           isDisabled={isCompleting}
-          onPress={handleCompleteTask}
+          onPress={handleCompletePress}
         >
           <ButtonIcon as={CheckIcon} />
         </Button>
@@ -181,6 +214,41 @@ export function MissionTask({ id, onDefer }: MissionTaskProps) {
         isOpen={isBreakdownOpen}
         onClose={() => setIsBreakdownOpen(false)}
       />
+      <AlertDialog
+        isOpen={showCompleteConfirm}
+        onClose={() => setShowCompleteConfirm(false)}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="md">Complete task?</Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2 mb-4">
+            <Text>
+              {incompleteSubtaskCount === 1
+                ? "1 subtask is unfinished. Completing the task will mark it complete."
+                : `${incompleteSubtaskCount} subtasks are unfinished. Completing the task will mark them complete.`}
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              action="secondary"
+              onPress={() => setShowCompleteConfirm(false)}
+              isDisabled={isCompleting}
+            >
+              <ButtonText>Keep working</ButtonText>
+            </Button>
+            <Button
+              action="positive"
+              onPress={handleConfirmCompleteWithSubtasks}
+              isDisabled={isCompleting}
+            >
+              <ButtonText>Complete task</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
