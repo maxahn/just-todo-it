@@ -1,4 +1,4 @@
-import { Check, Plus, X } from "lucide-react-native";
+import { Check, CircleCheck, Plus, X } from "lucide-react-native";
 import { useTable } from "tinybase/ui-react";
 import { SUBTASK_TABLE_ID } from "@/store";
 import { Button, ButtonIcon, ButtonText } from "@/components/ui/button";
@@ -25,8 +25,10 @@ import type { Subtask } from "../types";
  *   completed or active-session subtasks, so only incomplete, non-active rows
  *   expose the control).
  *
- * The per-subtask COMPLETE control and the "add another?" prompt are ticket 08;
- * they slot into {@link SubtaskRow} alongside the existing trailing controls.
+ * The per-subtask COMPLETE control (ticket 08) slots into {@link SubtaskRow}'s
+ * trailing controls next to the delete X. It calls up through `onComplete`;
+ * `useBreakdown().completeSubtask` (and the resulting "add another?" prompt on
+ * the last subtask) is owned by `TaskTimer`, which passes `onCompleteSubtask`.
  *
  * Full word `subtask` throughout — distinct from `subSession` (a timer segment).
  */
@@ -35,6 +37,13 @@ export interface SubtaskListProps {
   taskId: string;
   /** The subtask the active Session is attributed to (highlighted, not tappable). */
   activeSubtaskId: string;
+  /**
+   * Called when a subtask's complete control is tapped. `TaskTimer` runs
+   * `completeSubtask` and reacts to its result (auto-advance vs. the
+   * last-subtask "add another?" prompt) — this component only surfaces the
+   * control and reports the tap.
+   */
+  onCompleteSubtask: (subtaskId: string) => void;
 }
 
 function SubtaskRow({
@@ -42,11 +51,13 @@ function SubtaskRow({
   isActive,
   onSwitch,
   onRemove,
+  onComplete,
 }: {
   subtask: Subtask;
   isActive: boolean;
   onSwitch: () => void;
   onRemove: () => void;
+  onComplete: () => void;
 }) {
   const { isCompleted } = subtask;
   // Only incomplete, non-active subtasks can be switched to or removed —
@@ -83,21 +94,42 @@ function SubtaskRow({
             Active
           </Text>
         ) : null}
-        {canSwitch ? (
-          <Pressable
-            onPress={onRemove}
-            accessibilityLabel={`Remove subtask ${subtask.title}`}
-            className="p-1"
-          >
-            <Icon as={X} size="sm" className="text-typography-400" />
-          </Pressable>
-        ) : null}
+        <HStack className="items-center gap-1">
+          {!isCompleted ? (
+            // Per-subtask complete control (ticket 08). Available on every
+            // incomplete subtask — including the active one. `completeSubtask`
+            // ends the current Session and either auto-advances to the next
+            // subtask or (on the last) triggers the "add another?" prompt,
+            // all handled by TaskTimer via `onComplete`.
+            <Pressable
+              onPress={onComplete}
+              accessibilityRole="button"
+              accessibilityLabel={`Complete subtask ${subtask.title}`}
+              className="p-1"
+            >
+              <Icon as={CircleCheck} size="sm" className="text-success-600" />
+            </Pressable>
+          ) : null}
+          {canSwitch ? (
+            <Pressable
+              onPress={onRemove}
+              accessibilityLabel={`Remove subtask ${subtask.title}`}
+              className="p-1"
+            >
+              <Icon as={X} size="sm" className="text-typography-400" />
+            </Pressable>
+          ) : null}
+        </HStack>
       </HStack>
     </Pressable>
   );
 }
 
-export function SubtaskList({ taskId, activeSubtaskId }: SubtaskListProps) {
+export function SubtaskList({
+  taskId,
+  activeSubtaskId,
+  onCompleteSubtask,
+}: SubtaskListProps) {
   const { addSubtask, removeSubtask, switchToSubtask } = useBreakdown();
   // Live read so the list re-renders on complete / switch / add / remove.
   const subtasksTable = useTable(SUBTASK_TABLE_ID);
@@ -127,6 +159,7 @@ export function SubtaskList({ taskId, activeSubtaskId }: SubtaskListProps) {
           isActive={subtask.id === activeSubtaskId}
           onSwitch={() => switchToSubtask(subtask.id)}
           onRemove={() => removeSubtask(subtask.id)}
+          onComplete={() => onCompleteSubtask(subtask.id)}
         />
       ))}
       <Button

@@ -44,6 +44,16 @@ import {
 import { Menu, MenuItem, MenuItemLabel } from "@/components/ui/menu";
 import SubtaskList from "./SubtaskList";
 import BreakdownSheet from "./BreakdownSheet";
+import { SubtaskCompletionSummary } from "./SubtaskCompletionSummary";
+import { useBreakdown } from "../hooks/useBreakdown";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from "@/components/ui/alert-dialog";
 
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
@@ -119,6 +129,15 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   const [showSessions, setShowSessions] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  // Last-subtask flow (ticket 08). `showAddAnother` opens the "add another
+  // subtask?" prompt once `completeSubtask` reports the last subtask was just
+  // completed; declining it completes the parent and flips `showSummary`, which
+  // surfaces the per-subtask completion summary. Both also suppress the
+  // active-session redirect below — `completeSubtask`/`complete` clear the
+  // active session/task, which would otherwise navigate away before the user
+  // can answer the prompt or read the summary.
+  const [showAddAnother, setShowAddAnother] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
   const [offset, setOffset] = useState(0);
   const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
@@ -128,7 +147,9 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     togglePause,
     activeSessionId,
     cancel,
+    start,
   } = useSession();
+  const { completeSubtask, addSubtask, getSubtasks } = useBreakdown();
   const { activeTaskId } = useActiveTask();
   const subSessionsQueryId = useActiveSubSessionsQuery(activeSessionId);
   const sessions = useResultSortedRowIds(subSessionsQueryId, "start", false);
@@ -167,6 +188,43 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     complete(id);
   };
 
+  /**
+   * A subtask's complete control was tapped (ticket 08). The hook ends the
+   * current Session and marks the subtask done; on a mid-list subtask it has
+   * already started a Session on the next one, so the dual timer auto-advances
+   * to 0:00 reactively and there's nothing more to do here. On the last
+   * incomplete subtask it returns `lastSubtask: true` and leaves the session
+   * ended — we then prompt "add another?".
+   */
+  const handleCompleteSubtask = (subtaskId: string) => {
+    const result = completeSubtask(subtaskId);
+    if (result.lastSubtask) {
+      setShowAddAnother(true);
+    }
+  };
+
+  /** "Add another?" → yes: append a subtask and start a Session on it. */
+  const handleAddAnother = () => {
+    const nextNumber = getSubtasks(id).length + 1;
+    const newSubtaskId = addSubtask(id, `Part ${nextNumber}`);
+    start(id, newSubtaskId);
+    setShowAddAnother(false);
+  };
+
+  /**
+   * "Add another?" → no: every subtask is done, so complete the parent (no
+   * "incomplete remain" confirmation — that path is ticket 09) and surface the
+   * per-subtask completion summary.
+   */
+  const handleDeclineAddAnother = async () => {
+    // Open the summary BEFORE completing: `complete` clears the active
+    // session/task synchronously, so the summary flag must already suppress the
+    // redirect or the screen tears down before the summary can mount.
+    setShowAddAnother(false);
+    setShowSummary(true);
+    await complete(id);
+  };
+
   useEffect(() => {
     if (appState === "active" && id) {
       console.log({ subSessionsTable });
@@ -182,7 +240,10 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     }
   }, [appState, parentSessionsTable, id]);
 
-  if (!activeSessionId || !activeTaskId)
+  // Completing the last subtask (and then the parent) clears the active
+  // session/task; stay mounted while the "add another?" prompt or the
+  // completion summary is open so they aren't torn down mid-flow.
+  if ((!activeSessionId || !activeTaskId) && !showAddAnother && !showSummary)
     return <Redirect href="/tabs/(tabs)/current-task" />;
 
   return (
@@ -227,7 +288,11 @@ export default function TaskTimer({ id }: TaskTimerProps) {
           // tap-to-switch, delete-if-not-started, and an always-visible "Add
           // subtask" button at the bottom (ticket 07). The per-subtask complete
           // control is added by ticket 08 inside SubtaskList's row.
-          <SubtaskList taskId={id} activeSubtaskId={activeSubtaskId} />
+          <SubtaskList
+            taskId={id}
+            activeSubtaskId={activeSubtaskId}
+            onCompleteSubtask={handleCompleteSubtask}
+          />
         ) : null}
         <VStack className="w-full gap-3">
           {isTimerPaused ? (
@@ -319,6 +384,54 @@ export default function TaskTimer({ id }: TaskTimerProps) {
         isOpen={showBreakdown}
         onClose={() => setShowBreakdown(false)}
       />
+
+      {/* Last subtask done → offer to extend the breakdown before finishing. */}
+      <AlertDialog
+        isOpen={showAddAnother}
+        onClose={handleDeclineAddAnother}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Heading size="md">Add another subtask?</Heading>
+          </AlertDialogHeader>
+          <AlertDialogBody className="mt-2 mb-4">
+            <Text>
+              {`You've completed every subtask. Add another to keep going, or finish the task.`}
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              action="secondary"
+              onPress={handleDeclineAddAnother}
+              isDisabled={isCompleting}
+            >
+              <ButtonText>Finish task</ButtonText>
+            </Button>
+            <Button action="primary" onPress={handleAddAnother}>
+              <ButtonText>Add subtask</ButtonText>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Parent completed via the last-subtask flow → where the time went. */}
+      <Actionsheet
+        isOpen={showSummary}
+        onClose={() => setShowSummary(false)}
+      >
+        <ActionsheetBackdrop />
+        <ActionsheetContent>
+          <ActionsheetDragIndicatorWrapper>
+            <ActionsheetDragIndicator />
+          </ActionsheetDragIndicatorWrapper>
+          <VStack className="w-full p-2 gap-3">
+            <Heading size="md">Task complete</Heading>
+            <SubtaskCompletionSummary taskId={id} />
+          </VStack>
+        </ActionsheetContent>
+      </Actionsheet>
     </VStack>
   );
 }
