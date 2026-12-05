@@ -159,5 +159,4 @@ Profiles: `development`, `develop-staging`, `staging`, `preview`, `production` â
 ## Known WIP / Technical Debt
 - `MissionTask.tsx` still carries the retired "Mission" name (cosmetic rename deferred); the hook/context "Mission" vocabulary is otherwise gone in favor of Active Task
 - `app.config.js` staging case has hardcoded "Ray Asset Tracker" app name (copy-paste from another project)
-- No tests beyond the default Jest setup
 - Two-way sync is done **for duration only** â€” the estimated duration now mirrors Todoist's native duration both ways (ADR 0004). General two-way sync is still deferred (ADR 0002): changes to task content/priority/due date don't push back to Todoist, and there is no outbound mutation queue / offline retry (an estimate edited offline isn't retried and is overwritten by the next mount-pull).
