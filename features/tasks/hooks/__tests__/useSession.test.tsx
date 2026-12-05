@@ -61,6 +61,75 @@ describe("useSession.start", () => {
   });
 });
 
+describe("useSession.cancel", () => {
+  test("discards the active sub-session but preserves completed ones and keeps the session", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+    // A completed segment (real work the user did): both start and end set.
+    store.setRow(SUB_SESSION_TABLE_ID, "ss-done", {
+      id: "ss-done",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+      end: "2025-01-01T00:25:00.000Z",
+    });
+    // The active segment the user is abandoning: no end.
+    store.setRow(SUB_SESSION_TABLE_ID, "ss-active", {
+      id: "ss-active",
+      sessionId: "s1",
+      start: "2025-01-01T00:25:00.000Z",
+    });
+    store.setValue("activeSessionId", "s1");
+    store.setValue("activeSubSessionId", "ss-active");
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.cancel();
+    });
+
+    // Completed work survives; the abandoned segment is gone.
+    expect(store.hasRow(SUB_SESSION_TABLE_ID, "ss-done")).toBe(true);
+    expect(store.hasRow(SUB_SESSION_TABLE_ID, "ss-active")).toBe(false);
+    // Session is kept (it holds real work) and stamped as cancelled.
+    expect(store.hasRow(SESSION_TABLE_ID, "s1")).toBe(true);
+    expect(store.getCell(SESSION_TABLE_ID, "s1", "cancelledAt")).toBeTruthy();
+    // Active pointers are cleared.
+    expect(store.getValue("activeSessionId")).toBe("");
+    expect(store.getValue("activeSubSessionId")).toBe("");
+  });
+
+  test("deletes the whole session when no completed sub-sessions remain", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+    // Only an active, unfinished segment — no completed work to keep.
+    store.setRow(SUB_SESSION_TABLE_ID, "ss-active", {
+      id: "ss-active",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+    });
+    store.setValue("activeSessionId", "s1");
+    store.setValue("activeSubSessionId", "ss-active");
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.cancel();
+    });
+
+    // Nothing worth keeping: the session and its only segment are both gone.
+    expect(store.hasRow(SUB_SESSION_TABLE_ID, "ss-active")).toBe(false);
+    expect(store.hasRow(SESSION_TABLE_ID, "s1")).toBe(false);
+    expect(store.getValue("activeSessionId")).toBe("");
+    expect(store.getValue("activeSubSessionId")).toBe("");
+  });
+});
+
 describe("useSession.reopen", () => {
   test("reverses a session-based completion, keeping sub-sessions", async () => {
     const testStore = createTestStore();
