@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { ScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
@@ -73,6 +74,7 @@ export default function TodayScreen() {
               onToggleExpand={() => handleToggleExpand(item)}
             />
           )}
+          ItemSeparatorComponent={() => <View className="h-2" />}
           estimatedItemSize={80}
           keyExtractor={(item) => item}
           refreshing={isSyncing}

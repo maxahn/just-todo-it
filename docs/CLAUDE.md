@@ -27,18 +27,18 @@ app/                        # Expo Router file-based routes
   authenticate.tsx          # API key entry screen
   index.tsx                 # Entry redirect
   tabs/(tabs)/
-    tasks.tsx               # Sorted task list
+    today/index.tsx         # Unified task hub — metrics, filtered task list (FlashList), completed section
     current-task/
       index.tsx             # Active task detail — estimate, start, complete
       timer.tsx             # Countdown timer with session tracking
     summary/index.tsx       # Completed tasks summary (today, this week, etc.)
-    player.tsx              # User profile / settings — API key update, DB viewer
+    settings/               # App settings — API key update, DB viewer
 
 features/                   # Domain logic, grouped by feature
   authentication/           # AuthProvider context, secure-store token, fetch wrappers
   configuration/            # Default config values
   tasks/
-    components/             # TaskCard, MissionTask, Stopwatch, TaskTimer
+    components/             # FilterPillBar, TaskListItem, MissionTask, Stopwatch, TaskTimer
     hooks/                  # useActiveTask, useSession, useSync (lifecycle, over TinyBase); useTaskQuery, etc.
     remote/                 # TaskRemoteSource interface + TodoistRemoteSource impl (the Remote Source seam)
     types.ts                # TodoistTask, Task, TaskExtra, Session, SubSession
