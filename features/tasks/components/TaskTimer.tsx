@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import { Heading } from "@/components/ui/heading";
 import { EllipsisVertical, Pause, Play } from "lucide-react-native";
 import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
-import { parseISO } from "date-fns";
 import useAppState from "@/hooks/useAppStateChange";
 import {
   SESSION_TABLE_ID,
@@ -30,7 +29,11 @@ import {
   useActiveSubSessionsQuery,
   useActiveTaskSessionsTable,
 } from "@/store/hooks/queries/useActiveSessionsQuery";
-import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
+import {
+  subSessionMs,
+  durationWithin,
+  type RollupSubSession,
+} from "../utils/sessionRollups";
 import { Redirect } from "expo-router";
 import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
 import {
@@ -60,6 +63,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 
+/** A result table of sub-session rows → the flat slices the rollups consume. */
+const tableToSubSessions = (
+  table: Record<string, Record<string, unknown>>,
+): RollupSubSession[] =>
+  Object.values(table).map((row) => ({
+    sessionId: row.sessionId as string | undefined,
+    start: row.start as string,
+    end: (row.end as string) || undefined,
+  }));
+
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
   const { start, end } = subSession;
@@ -70,9 +83,7 @@ function SubSessionRow({ item }: { item: string }) {
           {end ? (
             <Text className="text-bold">
               {secondsToFormattedTime(
-                Math.floor(
-                  (parseISO(end).getTime() - parseISO(start).getTime()) / 1000,
-                ),
+                Math.floor(subSessionMs({ start, end }) / 1000),
               )}
             </Text>
           ) : null}
@@ -275,14 +286,18 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   useEffect(() => {
     if (appState === "active" && id) {
       const table = isSubtaskActive ? subSessionsTable : parentSessionsTable;
-      const totalSessionsDuration = sumSessionsDurationTable(table);
+      const totalSessionsDuration = Math.floor(
+        durationWithin(tableToSubSessions(table)) / 1000,
+      );
       setOffset(totalSessionsDuration);
     }
   }, [appState, isSubtaskActive, subSessionsTable, parentSessionsTable]);
 
   useEffect(() => {
     if (appState === "active" && id) {
-      setParentTotalOffset(sumSessionsDurationTable(parentSessionsTable));
+      setParentTotalOffset(
+        Math.floor(durationWithin(tableToSubSessions(parentSessionsTable)) / 1000),
+      );
     }
   }, [appState, parentSessionsTable, id]);
 

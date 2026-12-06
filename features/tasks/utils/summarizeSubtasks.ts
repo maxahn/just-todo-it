@@ -1,5 +1,5 @@
-import { parseISO } from "date-fns";
 import type { Subtask } from "../types";
+import { subSessionMs } from "./sessionRollups";
 
 /**
  * The slice of a Session this rollup needs: its id and the subtask it is
@@ -27,6 +27,8 @@ export type SummarizeSubtasksInput = {
   sessions: SummarySession[];
   subSessions: SummarySubSession[];
   distractions: SummaryDistraction[];
+  /** Instant a running Sub-Session counts up to; defaults to now. */
+  now?: number;
 };
 
 /** One subtask's line in the completion summary. */
@@ -42,12 +44,6 @@ export type BreakdownSummary = {
   subtasks: SubtaskSummaryRow[];
   totalTimeMs: number;
   totalDistractions: number;
-};
-
-/** Duration of one sub-session in ms; an unfinished one counts up to now. */
-const subSessionDurationMs = (subSession: SummarySubSession): number => {
-  const end = subSession.end ?? new Date().toISOString();
-  return parseISO(end).getTime() - parseISO(subSession.start).getTime();
 };
 
 /**
@@ -68,7 +64,7 @@ const subSessionDurationMs = (subSession: SummarySubSession): number => {
 export function summarizeSubtasks(
   input: SummarizeSubtasksInput,
 ): BreakdownSummary {
-  const { subtasks, sessions, subSessions, distractions } = input;
+  const { subtasks, sessions, subSessions, distractions, now } = input;
 
   // sessionId -> subtaskId, only for sessions attributed to a subtask.
   const sessionToSubtask = new Map<string, string>();
@@ -92,7 +88,7 @@ export function summarizeSubtasks(
     if (!subtaskId) continue;
     const row = rows.get(subtaskId);
     if (!row) continue;
-    row.timeMs += subSessionDurationMs(subSession);
+    row.timeMs += subSessionMs(subSession, now);
   }
 
   for (const distraction of distractions) {

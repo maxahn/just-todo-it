@@ -5,8 +5,11 @@ import {
   computeRecurringTaskStats,
   type RecurringTaskStats,
 } from "../utils/computeRecurringTaskStats";
-import { sumSessionsDuration } from "../utils/sumSessionsDurationMs";
-import type { Session, SubSession } from "../types";
+import {
+  completionTimesMs,
+  type RollupSession,
+  type RollupSubSession,
+} from "../utils/sessionRollups";
 
 /**
  * Returns recurring-task completion stats for the given task, or null
@@ -14,7 +17,10 @@ import type { Session, SubSession } from "../types";
  *
  * Session data is read once (completed sessions don't change while viewing),
  * but the beat rate recomputes whenever `estimatedDurationMinutes` changes
- * because it flows through `computeRecurringTaskStats`.
+ * because it flows through `computeRecurringTaskStats`. The Completion-Time
+ * extraction (filter completed, newest-first, last 5, Recorded Time per
+ * session) lives in the session-rollups module — this hook only adapts the
+ * store tables to it and converts to seconds for `computeRecurringTaskStats`.
  */
 export function useRecurringTaskStats(
   taskId: string,
@@ -28,32 +34,24 @@ export function useRecurringTaskStats(
     const sessionsTable = store.getTable(SESSION_TABLE_ID);
     const subSessionsTable = store.getTable(SUB_SESSION_TABLE_ID);
 
-    // Filter to completed sessions for this task
-    const completedSessions: (Session & { _rowId: string })[] = [];
-    for (const rowId in sessionsTable) {
-      const session = sessionsTable[rowId] as unknown as Session;
-      if (session.taskId === taskId && session.completedAt) {
-        completedSessions.push({ ...session, _rowId: rowId });
-      }
-    }
-
-    // Sort by completedAt descending, take the 5 most recent
-    completedSessions.sort((a, b) =>
-      (b.completedAt ?? "").localeCompare(a.completedAt ?? ""),
+    const sessions: RollupSession[] = Object.entries(sessionsTable).map(
+      ([id, row]) => ({
+        id,
+        taskId: row.taskId as string | undefined,
+        completedAt: row.completedAt as string | undefined,
+      }),
     );
-    const recentSessions = completedSessions.slice(0, 5);
+    const subSessions: RollupSubSession[] = Object.entries(subSessionsTable).map(
+      ([, row]) => ({
+        sessionId: row.sessionId as string | undefined,
+        start: row.start as string,
+        end: row.end as string | undefined,
+      }),
+    );
 
-    // For each session, sum its sub-session durations
-    return recentSessions.map((session) => {
-      const subSessions: SubSession[] = [];
-      for (const ssId in subSessionsTable) {
-        const ss = subSessionsTable[ssId] as unknown as SubSession;
-        if (ss.sessionId === session._rowId && ss.end) {
-          subSessions.push(ss);
-        }
-      }
-      return sumSessionsDuration(subSessions);
-    });
+    return completionTimesMs(taskId, sessions, subSessions, { limit: 5 }).map(
+      (totalMs) => Math.floor(totalMs / 1000),
+    );
   }, [store, taskId]);
 
   return useMemo(

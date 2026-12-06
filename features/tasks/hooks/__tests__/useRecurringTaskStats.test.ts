@@ -283,7 +283,7 @@ describe("useRecurringTaskStats", () => {
         { wrapper: testStoreWrapper(testStore) },
       );
 
-      // 0 sub-sessions after filtering → sumSessionsDuration([]) = 0s → avgMinutes: 0
+      // The running sub-session is excluded → 0s completion → avgMinutes: 0
       expect(result.current).toEqual({
         avgMinutes: 0,
         beatCount: 1,
@@ -311,7 +311,8 @@ describe("useRecurringTaskStats", () => {
         { wrapper: testStoreWrapper(testStore) },
       );
 
-      // Negative duration (-600s) is less than any positive estimate
+      // An end-before-start span clamps to 0s (session-rollups), and 0 beats
+      // any positive estimate.
       expect(result.current!.beatCount).toBe(1);
     });
 
