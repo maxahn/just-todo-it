@@ -65,3 +65,24 @@ describe("compareTasksByDueDateAndPriority (stored Task shape)", () => {
     expect(sorted([])).toEqual([]);
   });
 });
+
+describe("compareTasksByDueDateAndPriority consistency", () => {
+  // A valid comparator must be antisymmetric: for two elements that are equal
+  // on every sort key it must report equality (0) in BOTH directions. The old
+  // implementation returned -1 on a `>=` tie, so compare(a,b) and compare(b,a)
+  // were both negative — an inconsistent comparator that yields engine-defined
+  // ordering. These pin the fix independently of how the code computes it.
+  test("two tasks equal on due date and priority compare as equal both ways", () => {
+    const a = task("a", 3, "2025-06-01");
+    const b = task("b", 3, "2025-06-01");
+    expect(compareTasksByDueDateAndPriority(a, b)).toBe(0);
+    expect(compareTasksByDueDateAndPriority(b, a)).toBe(0);
+  });
+
+  test("two undated tasks of equal priority compare as equal both ways", () => {
+    const a = task("a", 2);
+    const b = task("b", 2);
+    expect(compareTasksByDueDateAndPriority(a, b)).toBe(0);
+    expect(compareTasksByDueDateAndPriority(b, a)).toBe(0);
+  });
+});
