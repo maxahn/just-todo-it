@@ -10,12 +10,12 @@ One completion cycle of a recurring task. Each time a recurring task is complete
 
 ## Estimated Duration
 
-How long a task is expected to take, in minutes. **Optional** — a task may have no estimate at all, in which case the focus timer counts up from `0:00` instead of down from a target. The estimate is a two-way mirror of the task's Todoist [Duration]: pull overwrites it with Todoist's value (or clears it), and editing it in the app pushes back to Todoist (ADR 0004). Stored on `tasks_extra` as the current estimate, and snapshotted on the Session record at completion time for historical reference.
+How long a task is expected to take, in minutes. **Optional** — a task may have no estimate at all, in which case the focus timer counts up from `0:00` instead of down from a target. The estimate syncs with the task's Todoist [Duration] in both directions, with the local value authoritative on pull: a pull *seeds* the estimate from Todoist when none exists locally, but never overwrites or clears one that does, and editing it in the app pushes back to Todoist (ADR 0004). Stored on `tasks_extra` as the current estimate, and snapshotted on the Session record at completion time for historical reference.
 _Avoid_: implying a default (there is none — absent means "no estimate").
 
 ## Duration
 
-Todoist's native per-task duration field, expressed as an amount plus a unit (`"minute"` or `"day"`). The app converts it to whole minutes at the sync boundary — a `"day"` value expands to `amount * 1440` — and stores only minutes, so what it writes back is always in minutes. The local [Estimated Duration] is this value mirrored both ways (ADR 0004).
+Todoist's native per-task duration field, expressed as an amount plus a unit (`"minute"` or `"day"`). The app converts it to whole minutes at the sync boundary — a `"day"` value expands to `amount * 1440` — and stores only minutes, so what it writes back is always in minutes. The local [Estimated Duration] syncs with this value both ways, but once set locally it wins on pull — Todoist only seeds it when absent (ADR 0004).
 
 ## Beat Rate
 
