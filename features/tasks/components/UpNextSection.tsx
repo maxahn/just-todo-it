@@ -5,13 +5,13 @@ import { useFilteredIncompleteTasks } from "@/store/hooks/queries/useDashboard";
 import { TaskListItem } from "./TaskListItem";
 import { FilterPillBar } from "./FilterPillBar";
 
-type DateFilter = "all" | "today" | "3days" | "1week";
+type DateFilter = "today" | "3days" | "1week" | "all";
 
 const FILTERS: { key: DateFilter; label: string }[] = [
-  { key: "all", label: "All" },
   { key: "today", label: "Today" },
   { key: "3days", label: "Next 3 Days" },
   { key: "1week", label: "1 Week" },
+  { key: "all", label: "All" },
 ];
 
 export function UpNextSection() {
