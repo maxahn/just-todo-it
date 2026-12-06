@@ -2,19 +2,33 @@ import { act, renderHook } from "@testing-library/react-native";
 import type { Store } from "tinybase/store";
 import { createTestStore, testStoreWrapper } from "@/test-utils/testStore";
 import { SESSION_TABLE_ID, TASK_TABLE_ID } from "@/store";
-import { useCompletedTodayTasks } from "@/store/hooks/queries/useDashboard";
+import {
+  useCompletedTodayTasks,
+  useFilteredIncompleteTasks,
+} from "@/store/hooks/queries/useDashboard";
 
 function addTask(
   store: Store,
   id: string,
-  { isCompleted = false, completedAt }: { isCompleted?: boolean; completedAt?: string } = {},
+  {
+    isCompleted = false,
+    completedAt,
+    dueDate,
+    priority = 1,
+  }: {
+    isCompleted?: boolean;
+    completedAt?: string;
+    dueDate?: string;
+    priority?: number;
+  } = {},
 ) {
   store.setRow(TASK_TABLE_ID, id, {
     id,
     content: id,
-    priority: 1,
+    priority,
     isCompleted,
     ...(completedAt ? { completedAt } : {}),
+    ...(dueDate ? { dueDate } : {}),
   });
 }
 
@@ -74,7 +88,7 @@ describe("useCompletedTodayTasks", () => {
     expect(result.current).toEqual(["both"]);
   });
 
-  test("excludes a task once its task and session completedAt are cleared (undo)", async () => {
+  test("excludes a task once its task+session completedAt are cleared (undo)", async () => {
     const testStore = createTestStore();
     const { store } = testStore;
     addTask(store, "undone", { isCompleted: true, completedAt: now() });
@@ -90,5 +104,89 @@ describe("useCompletedTodayTasks", () => {
     });
 
     expect(result.current).toEqual([]);
+  });
+});
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const daysFromNow = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+describe("useFilteredIncompleteTasks", () => {
+  function render(
+    testStore: ReturnType<typeof createTestStore>,
+    filter: "today" | "3days" | "1week" | "all",
+  ) {
+    return renderHook(() => useFilteredIncompleteTasks(filter), {
+      wrapper: testStoreWrapper(testStore),
+    });
+  }
+
+  test('"all" filter returns every incomplete task, dated and undated', async () => {
+    const testStore = createTestStore();
+    addTask(testStore.store, "dated", { dueDate: today() });
+    addTask(testStore.store, "undated", {});
+    addTask(testStore.store, "done", { isCompleted: true, dueDate: today() });
+
+    const { result } = await render(testStore, "all");
+
+    expect(result.current).toContain("dated");
+    expect(result.current).toContain("undated");
+    expect(result.current).not.toContain("done");
+  });
+
+  test('"all" filter sorts dated before undated, by due date then priority', async () => {
+    const testStore = createTestStore();
+    addTask(testStore.store, "undated-high", { priority: 4 });
+    addTask(testStore.store, "later", { dueDate: daysFromNow(5), priority: 1 });
+    addTask(testStore.store, "sooner", { dueDate: daysFromNow(1), priority: 1 });
+
+    const { result } = await render(testStore, "all");
+
+    expect(result.current).toEqual(["sooner", "later", "undated-high"]);
+  });
+
+  test("overdue tasks appear in 3days and 1week filters", async () => {
+    const testStore = createTestStore();
+    addTask(testStore.store, "overdue", { dueDate: daysFromNow(-2) });
+    addTask(testStore.store, "upcoming", { dueDate: daysFromNow(1) });
+
+    const { result: threeDays } = await render(testStore, "3days");
+    expect(threeDays.current).toContain("overdue");
+    expect(threeDays.current).toContain("upcoming");
+
+    const { result: oneWeek } = await render(testStore, "1week");
+    expect(oneWeek.current).toContain("overdue");
+  });
+
+  test("undated tasks do not appear in today, 3days, or 1week filters", async () => {
+    const testStore = createTestStore();
+    addTask(testStore.store, "undated", {});
+    addTask(testStore.store, "dated", { dueDate: today() });
+
+    const { result: todayResult } = await render(testStore, "today");
+    expect(todayResult.current).toEqual(["dated"]);
+
+    const { result: threeDays } = await render(testStore, "3days");
+    expect(threeDays.current).toEqual(["dated"]);
+
+    const { result: oneWeek } = await render(testStore, "1week");
+    expect(oneWeek.current).toEqual(["dated"]);
+  });
+
+  test('"all" filter excludes completed tasks', async () => {
+    const testStore = createTestStore();
+    addTask(testStore.store, "open", { dueDate: today() });
+    addTask(testStore.store, "done", { isCompleted: true, dueDate: today() });
+
+    const { result } = await render(testStore, "all");
+
+    expect(result.current).toEqual(["open"]);
   });
 });

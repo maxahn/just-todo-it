@@ -18,14 +18,15 @@ import {
 } from "date-fns";
 import type { Task, Priority } from "@/features/tasks/types";
 
-type DateFilter = "today" | "3days" | "1week";
+type DateFilter = "today" | "3days" | "1week" | "all";
 
 function isDueInRange(dueDate: string | undefined, filter: DateFilter): boolean {
+  if (filter === "all") return true;
   if (!dueDate) return false;
   const parsed = parseFromDateString(dueDate);
   const today = startOfDay(new Date());
 
-  if (isBefore(parsed, today)) return filter === "today";
+  if (isBefore(parsed, today)) return true;
 
   switch (filter) {
     case "today":
