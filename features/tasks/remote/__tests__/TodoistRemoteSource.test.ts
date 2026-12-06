@@ -180,6 +180,31 @@ test("propagates a network failure without retrying", async () => {
   expect(mockPost).toHaveBeenCalledTimes(1);
 });
 
+// A 5xx is a server outage, NOT a rejected token. It must propagate (so the
+// caller keeps its last-good state) and must never trigger the "*" recovery —
+// a bogus full sync here would reconcile-by-absence and wipe local tasks.
+test("propagates a 5xx server error without retrying (not a token rejection)", async () => {
+  mockPost.mockRejectedValueOnce(new HttpError(500, "Internal Server Error"));
+
+  await expect(TodoistRemoteSource.pullChanges("abc")).rejects.toMatchObject({
+    status: 500,
+  });
+  expect(mockPost).toHaveBeenCalledTimes(1);
+});
+
+// Token-rejection recovery retries exactly once. If the "*" recovery is itself
+// rejected, the error propagates after two calls — no retry loop.
+test("does not loop when the '*' recovery after a token rejection also fails", async () => {
+  mockPost
+    .mockRejectedValueOnce(new HttpError(400, "Bad Request"))
+    .mockRejectedValueOnce(new HttpError(400, "Bad Request"));
+
+  await expect(TodoistRemoteSource.pullChanges("stale-token")).rejects.toMatchObject({
+    status: 400,
+  });
+  expect(mockPost).toHaveBeenCalledTimes(2);
+});
+
 test("closeTask posts to the task's close endpoint", async () => {
   mockPost.mockResolvedValueOnce(undefined);
 
