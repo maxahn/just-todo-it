@@ -1,4 +1,4 @@
-Status: needs-triage
+Status: ready-for-agent
 
 # useRecurringTaskStats reads session data non-reactively
 
@@ -44,3 +44,18 @@ the store imperatively inside `useMemo`. Keep the pure computation
 - `computeRecurringTaskStats` unit tests remain green.
 
 _Source: code review of the task-lifecycle-module branch, 2026-11-29 (finding 2)._
+
+## Triage — 2026-12-06
+
+**Verified against code.** `useRecurringTaskStats.ts:25-33` still reads
+`store.getTable(SESSION_TABLE_ID)` / `SUB_SESSION_TABLE_ID` imperatively inside a
+`useMemo` keyed on the stable `[store, taskId]`, so the memo never recomputes on
+in-place table mutation (persister hydration or a new completion while the card
+is visible). Bug and failure scenario confirmed. Blocker (03) is `resolved`, so
+this is unblocked.
+
+**Labeled `ready-for-agent`:** fix direction is clear and self-contained —
+read session/sub-session rows via reactive TinyBase hooks (query +
+`useResultTable`/`useResultRowIds`, or `useTable`) and feed them to the existing
+pure `computeRecurringTaskStats`. Acceptance criteria and test-green requirement
+are already specified above.
