@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { createTestStore, testStoreWrapper } from "@/test-utils/testStore";
 import {
+  DISTRACTION_TABLE_ID,
   SESSION_TABLE_ID,
   SUB_SESSION_TABLE_ID,
   TASK_EXTRA_TABLE_ID,
@@ -380,5 +381,110 @@ describe("useSession.reopen", () => {
     expect(mockReopenTask).toHaveBeenCalledWith("t1");
     expect(store.getCell(TASK_TABLE_ID, "t1", "isCompleted")).toBe(false);
     expect(store.getCell(TASK_TABLE_ID, "t1", "completedAt")).toBeUndefined();
+  });
+});
+
+describe("useSession.recordDistraction", () => {
+  test("creates a distraction row and increments the active sub-session count", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+    store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+      id: "ss1",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+      distractionCount: 0,
+    });
+    store.setValue("activeSessionId", "s1");
+    store.setValue("activeSubSessionId", "ss1");
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.recordDistraction();
+    });
+
+    // A distraction row was created with the correct sessionId and a timestamp.
+    const distractionTable = store.getTable(DISTRACTION_TABLE_ID);
+    const rows = Object.values(distractionTable);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sessionId).toBe("s1");
+    expect(rows[0].timestamp).toBeTruthy();
+
+    // The active sub-session's count was incremented.
+    expect(store.getCell(SUB_SESSION_TABLE_ID, "ss1", "distractionCount")).toBe(
+      1,
+    );
+  });
+
+  test("recording while paused creates a distraction row but does not throw", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+    store.setRow(SUB_SESSION_TABLE_ID, "ss-done", {
+      id: "ss-done",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+      end: "2025-01-01T00:05:00.000Z",
+      distractionCount: 0,
+    });
+    store.setValue("activeSessionId", "s1");
+    store.setValue("activeSubSessionId", "");
+    store.setValue("isTimerPaused", true);
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.recordDistraction();
+    });
+
+    // A distraction row is still created (the timestamp matters for the timeline).
+    const distractionTable = store.getTable(DISTRACTION_TABLE_ID);
+    const rows = Object.values(distractionTable);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sessionId).toBe("s1");
+
+    // The completed sub-session's count is not touched.
+    expect(
+      store.getCell(SUB_SESSION_TABLE_ID, "ss-done", "distractionCount"),
+    ).toBe(0);
+  });
+
+  test("multiple distractions increment the count correctly", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(SESSION_TABLE_ID, "s1", { id: "s1", taskId: "t1" });
+    store.setRow(SUB_SESSION_TABLE_ID, "ss1", {
+      id: "ss1",
+      sessionId: "s1",
+      start: "2025-01-01T00:00:00.000Z",
+      distractionCount: 0,
+    });
+    store.setValue("activeSessionId", "s1");
+    store.setValue("activeSubSessionId", "ss1");
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.recordDistraction();
+    });
+    await act(async () => {
+      result.current.recordDistraction();
+    });
+    await act(async () => {
+      result.current.recordDistraction();
+    });
+
+    const distractionTable = store.getTable(DISTRACTION_TABLE_ID);
+    expect(Object.values(distractionTable)).toHaveLength(3);
+    expect(store.getCell(SUB_SESSION_TABLE_ID, "ss1", "distractionCount")).toBe(
+      3,
+    );
   });
 });
