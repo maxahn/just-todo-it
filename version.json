@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
   "ios": {
-    "buildNumber": "7"
+    "buildNumber": "8"
   },
   "android": {
-    "versionCode": 3
+    "versionCode": 5
   }
 }
