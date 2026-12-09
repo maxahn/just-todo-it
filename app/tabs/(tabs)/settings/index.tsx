@@ -5,6 +5,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
+import { AppInfoSection } from "@/features/app-info/components/AppInfoSection";
 import { AuthTokenForm } from "@/features/authentication/components/AuthTokenForm";
 import { getAuthToken } from "@/features/authentication/util/getAuthToken";
 import { useRouter } from "expo-router";
@@ -81,6 +82,8 @@ export default function Settings() {
             <AuthTokenForm value={apiKey} onChangeText={setApiKey} />
           </Box>
         </VStack>
+
+        <AppInfoSection />
       </VStack>
     </ScrollViewScreenWrapper>
   );
