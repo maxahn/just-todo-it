@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useTable } from "tinybase/ui-react";
+import { useCell, useTable } from "tinybase/ui-react";
 import {
   TASK_TABLE_ID,
   TASK_EXTRA_TABLE_ID,
@@ -167,14 +167,16 @@ export function useTodayMetrics(): TodayMetrics {
 export function useTaskTimeSpent(taskId: string): number {
   const subSessions = useTable(SUB_SESSION_TABLE_ID);
   const sessions = useTable(SESSION_TABLE_ID);
-  const tasks = useTable(TASK_TABLE_ID);
+  // Scope to the task's current Occurrence (ADR 0006): a session counts only
+  // if its occurrenceDate matches the task's current dueDate. Absent dueDate
+  // and absent occurrenceDate both resolve to "" so the filter is a no-op
+  // for non-recurring/ad-hoc tasks. Reading via useCell (not useTable) so
+  // this hook only re-renders when THIS task's dueDate changes — it is
+  // called per-row from TaskListItem / CompletedTodaySection.
+  const taskDueDate =
+    (useCell(TASK_TABLE_ID, taskId, "dueDate") as string | undefined) ?? "";
 
   return useMemo(() => {
-    // Scope to the task's current Occurrence (ADR 0006): a session counts only
-    // if its occurrenceDate matches the task's current dueDate. Absent dueDate
-    // and absent occurrenceDate both resolve to "" so the filter is a no-op
-    // for non-recurring/ad-hoc tasks.
-    const taskDueDate = (tasks[taskId]?.dueDate as string | undefined) ?? "";
     const taskSessionIds = new Set<string>();
     for (const id in sessions) {
       if (sessions[id].taskId !== taskId) continue;
@@ -194,5 +196,5 @@ export function useTaskTimeSpent(taskId: string): number {
       totalSeconds += (end.getTime() - start.getTime()) / 1000;
     }
     return Math.floor(totalSeconds);
-  }, [subSessions, sessions, tasks, taskId]);
+  }, [subSessions, sessions, taskDueDate, taskId]);
 }

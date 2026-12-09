@@ -20,9 +20,12 @@ export function useActiveSessionsQuery(taskId: string) {
   const dueDate = (useCell(TASK_TABLE_ID, taskId, "dueDate") as
     | string
     | undefined) ?? "";
+  // Stable queryId per task — setQueryDefinition replaces in place, so a
+  // changing dueDate re-registers this query under the same id (no stale
+  // definitions left in the TinyBase registry).
   const queryId = useMemo(
-    () => `${QUERY_ID.activeTaskSessions}_${taskId}_${dueDate}`,
-    [taskId, dueDate],
+    () => `${QUERY_ID.activeTaskSessions}_${taskId}`,
+    [taskId],
   );
   useEffect(() => {
     queries.setQueryDefinition(
