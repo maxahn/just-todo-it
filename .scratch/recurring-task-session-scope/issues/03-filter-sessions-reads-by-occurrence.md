@@ -1,6 +1,6 @@
 # 03 — Read seam: filter per-task session reads by current `dueDate`
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 
 ## Context
@@ -46,3 +46,7 @@ Three places read Sessions keyed only by `taskId` today. All three gain the same
   - the current-occurrence rows after `store.setCell(TASK_TABLE_ID, id, "dueDate", <new>)` fires, without the hook unmounting.
 - Existing tests in `useActiveSessionsQuery.test.tsx` and `useDashboard.test.tsx` continue to pass.
 - `pnpm typecheck` passes.
+
+## Comments
+
+- Resolved on integration branch `feat/session-occurrence-scope` (commits bff7d5b, de4d503). All four red tests pass. Follow-up polish in de4d503: stable `queryId` (no dueDate suffix) and `useCell` instead of `useTable` in `useTaskTimeSpent` per code review.

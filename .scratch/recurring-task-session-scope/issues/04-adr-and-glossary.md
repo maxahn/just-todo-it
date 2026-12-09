@@ -1,6 +1,6 @@
 # 04 — Docs: ADR 0006 + GLOSSARY updates
 
-Status: ready-for-agent
+Status: resolved
 Blocked by:
 
 ## Context
@@ -34,3 +34,7 @@ Keep both GLOSSARY edits to one sentence each; the full reasoning lives in the A
 - `docs/adr/0006-session-occurrence-scope-via-due-date-snapshot.md` exists and follows the structure of ADR 0005.
 - The **Session** and **Occurrence** entries in `GLOSSARY.md` each gain one line pointing at `sessions.occurrenceDate`.
 - No other files change.
+
+## Comments
+
+- Resolved on integration branch `feat/session-occurrence-scope` (commit 1204ab1). ADR 0006 added; Session and Occurrence glossary entries updated.

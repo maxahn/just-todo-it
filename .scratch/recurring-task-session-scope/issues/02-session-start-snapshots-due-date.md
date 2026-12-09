@@ -1,6 +1,6 @@
 # 02 — Write seam: `useSession.start` snapshots `dueDate` into `occurrenceDate`
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 
 ## Context
@@ -33,3 +33,7 @@ Guidance:
 - Red tests listed above now pass.
 - All other existing tests in `features/tasks/hooks/__tests__/useSession.test.tsx` continue to pass (no regressions on `togglePause`, `cancel`, `complete`, `reopen`).
 - `pnpm typecheck` passes.
+
+## Comments
+
+- Resolved on integration branch `feat/session-occurrence-scope` (commit 2a2996e). Both red tests pass; the `togglePause` / `cancel` / `complete` / `reopen` paths remain untouched.

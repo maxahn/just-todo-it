@@ -1,6 +1,6 @@
 # 01 — Schema: add `occurrenceDate` cell to `sessions`
 
-Status: ready-for-agent
+Status: resolved
 Blocked by:
 
 ## Context
@@ -30,3 +30,7 @@ Place it after `subtaskId` (keep nullable-cell comments adjacent).
 - TinyBase accepts rows written with or without `occurrenceDate` — it is a plain nullable string cell, like `subtaskId`.
 - `pnpm typecheck` passes.
 - Existing tests continue to pass unchanged (this ticket adds no new tests; tickets 02/03 drive the behaviour).
+
+## Comments
+
+- Resolved on integration branch `feat/session-occurrence-scope` (commit 606a391). Schema cell added; no behavior change in this ticket.
