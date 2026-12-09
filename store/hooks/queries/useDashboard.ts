@@ -167,11 +167,21 @@ export function useTodayMetrics(): TodayMetrics {
 export function useTaskTimeSpent(taskId: string): number {
   const subSessions = useTable(SUB_SESSION_TABLE_ID);
   const sessions = useTable(SESSION_TABLE_ID);
+  const tasks = useTable(TASK_TABLE_ID);
 
   return useMemo(() => {
+    // Scope to the task's current Occurrence (ADR 0006): a session counts only
+    // if its occurrenceDate matches the task's current dueDate. Absent dueDate
+    // and absent occurrenceDate both resolve to "" so the filter is a no-op
+    // for non-recurring/ad-hoc tasks.
+    const taskDueDate = (tasks[taskId]?.dueDate as string | undefined) ?? "";
     const taskSessionIds = new Set<string>();
     for (const id in sessions) {
-      if (sessions[id].taskId === taskId) taskSessionIds.add(id);
+      if (sessions[id].taskId !== taskId) continue;
+      const occurrenceDate =
+        (sessions[id].occurrenceDate as string | undefined) ?? "";
+      if (occurrenceDate !== taskDueDate) continue;
+      taskSessionIds.add(id);
     }
 
     let totalSeconds = 0;
@@ -184,5 +194,5 @@ export function useTaskTimeSpent(taskId: string): number {
       totalSeconds += (end.getTime() - start.getTime()) / 1000;
     }
     return Math.floor(totalSeconds);
-  }, [subSessions, sessions, taskId]);
+  }, [subSessions, sessions, tasks, taskId]);
 }

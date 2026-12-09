@@ -9,8 +9,9 @@ import {
   SESSION_TABLE_ID,
   SUBTASK_TABLE_ID,
   SUB_SESSION_TABLE_ID,
+  TASK_TABLE_ID,
 } from "@/store";
-import { useTable } from "tinybase/ui-react";
+import { useCell, useTable } from "tinybase/ui-react";
 import type { Subtask } from "../types";
 import { rowToSubtask } from "../utils/rowToSubtask";
 import { secondsToFormattedTime } from "../utils/formatTime";
@@ -47,6 +48,12 @@ export function SubtaskCompletionSummary({
   const sessionTable = useTable(SESSION_TABLE_ID);
   const subSessionTable = useTable(SUB_SESSION_TABLE_ID);
   const distractionTable = useTable(DISTRACTION_TABLE_ID);
+  // Defensive occurrence filter (ADR 0006): this summary is rendered pre-sync
+  // so prior-occurrence sessions aren't expected here, but keeping it in
+  // lockstep with useActiveSessionsQuery and useTaskTimeSpent avoids a latent
+  // mismatch if the mount point ever moves.
+  const taskDueDate =
+    (useCell(TASK_TABLE_ID, taskId, "dueDate") as string | undefined) ?? "";
 
   const subtasks: Subtask[] = Object.entries(subtaskTable)
     .filter(([, row]) => row.parentTaskId === taskId)
@@ -55,7 +62,11 @@ export function SubtaskCompletionSummary({
   // The parent's sessions, and the set of their ids, so sub-sessions and
   // distractions can be narrowed to this task before the rollup.
   const sessions: SummarySession[] = Object.entries(sessionTable)
-    .filter(([, row]) => row.taskId === taskId)
+    .filter(
+      ([, row]) =>
+        row.taskId === taskId &&
+        ((row.occurrenceDate as string | undefined) ?? "") === taskDueDate,
+    )
     .map(([id, row]) => ({
       id,
       ...(row.subtaskId ? { subtaskId: row.subtaskId as string } : {}),
