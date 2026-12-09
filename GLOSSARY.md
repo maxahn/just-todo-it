@@ -6,7 +6,7 @@ The total focused work time for a single completed occurrence of a task. Compute
 
 ## Occurrence
 
-One completion cycle of a recurring task. Each time a recurring task is completed and Todoist advances its due date, that counts as one occurrence. Todoist preserves the same task ID across occurrences.
+One completion cycle of a recurring task. Each time a recurring task is completed and Todoist advances its due date, that counts as one occurrence. Todoist preserves the same task ID across occurrences. In the store, an occurrence is identified on a Session by the `occurrenceDate` cell — a snapshot of `tasks.dueDate` taken at session start — rather than by a separate identifier on the task (ADR 0006).
 
 ## Estimated Duration
 
@@ -23,7 +23,7 @@ The fraction of past occurrences where the completion time was less than or equa
 
 ## Session
 
-One continuous attempt to work on a task, from pressing "Start Task" to either completing or cancelling. Contains one or more sub-sessions.
+One continuous attempt to work on a task, from pressing "Start Task" to either completing or cancelling. Contains one or more sub-sessions. Each Session carries an `occurrenceDate` (snapshot of `tasks.dueDate` at start time) that pins it to one [Occurrence] of a recurring task (ADR 0006).
 
 ## Sub-Session
 
