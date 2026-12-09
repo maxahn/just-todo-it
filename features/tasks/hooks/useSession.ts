@@ -54,11 +54,18 @@ export function useSession() {
   };
 
   const startSession = (taskId: string, subtaskId?: string) => {
+    // Snapshot the task's current dueDate so this Session is pinned to one
+    // Occurrence of a recurring task (ADR 0006). Absent when the task has no
+    // dueDate; never written as "".
+    const occurrenceDate = store?.getCell(TASK_TABLE_ID, taskId, "dueDate") as
+      | string
+      | undefined;
     const sessionId = store?.addRow(SESSION_TABLE_ID, {
       taskId,
       // Only attribute the session to a subtask when one is provided; omit the
       // cell otherwise (don't write "").
       ...(subtaskId ? { subtaskId } : {}),
+      ...(occurrenceDate ? { occurrenceDate } : {}),
     });
     if (!sessionId) throw new Error("Failed to start session");
     setActiveSessionId(sessionId);
