@@ -65,6 +65,52 @@ describe("useSession.start", () => {
       store.getCell(SESSION_TABLE_ID, sessionId, "subtaskId"),
     ).toBeUndefined();
   });
+
+  // Recurring-task occurrence scope: starting a session snapshots the task's
+  // current dueDate onto the session as `occurrenceDate`, so Todoist-advanced
+  // occurrences of the same task.id can be distinguished downstream.
+  test("snapshots the task's dueDate into occurrenceDate on the new session", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(TASK_TABLE_ID, "t1", {
+      id: "t1",
+      content: "Daily standup",
+      dueDate: "2026-12-08",
+      dueIsRecurring: true,
+    });
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.start("t1");
+    });
+
+    const sessionId = store.getValue("activeSessionId") as string;
+    expect(store.getCell(SESSION_TABLE_ID, sessionId, "occurrenceDate")).toBe(
+      "2026-12-08",
+    );
+  });
+
+  test("omits occurrenceDate when the task has no dueDate", async () => {
+    const testStore = createTestStore();
+    const { store } = testStore;
+    store.setRow(TASK_TABLE_ID, "t1", { id: "t1", content: "Ad-hoc" });
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: testStoreWrapper(testStore),
+    });
+
+    await act(async () => {
+      result.current.start("t1");
+    });
+
+    const sessionId = store.getValue("activeSessionId") as string;
+    expect(
+      store.getCell(SESSION_TABLE_ID, sessionId, "occurrenceDate"),
+    ).toBeUndefined();
+  });
 });
 
 describe("useSession.togglePause", () => {

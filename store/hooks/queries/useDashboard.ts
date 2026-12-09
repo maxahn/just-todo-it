@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useTable } from "tinybase/ui-react";
+import { useCell, useTable } from "tinybase/ui-react";
 import {
   TASK_TABLE_ID,
   TASK_EXTRA_TABLE_ID,
@@ -160,11 +160,25 @@ export function useTodayMetrics(): TodayMetrics {
 export function useTaskTimeSpent(taskId: string): number {
   const subSessions = useTable(SUB_SESSION_TABLE_ID);
   const sessions = useTable(SESSION_TABLE_ID);
+  // Scope to the task's current Occurrence (ADR 0006): a session counts only
+  // if its occurrenceDate matches the task's current dueDate. Absent dueDate
+  // and absent occurrenceDate both resolve to "" so the filter is a no-op
+  // for non-recurring/ad-hoc tasks. Reading via useCell (not useTable) so
+  // this hook only re-renders when THIS task's dueDate changes — it is
+  // called per-row from TaskListItem / CompletedTodaySection.
+  const taskDueDate =
+    (useCell(TASK_TABLE_ID, taskId, "dueDate") as string | undefined) ?? "";
 
   return useMemo(() => {
-    const sessionSlices: RollupSession[] = Object.entries(sessions).map(
-      ([id, row]) => ({ id, taskId: row.taskId as string | undefined }),
-    );
+    // Occurrence filter lives at the adapter edge: only sessions whose
+    // occurrenceDate matches this task's current dueDate reach the pure
+    // rollup helper, so taskMs stays occurrence-agnostic.
+    const sessionSlices: RollupSession[] = Object.entries(sessions)
+      .filter(
+        ([, row]) =>
+          ((row.occurrenceDate as string | undefined) ?? "") === taskDueDate,
+      )
+      .map(([id, row]) => ({ id, taskId: row.taskId as string | undefined }));
     const subSlices: RollupSubSession[] = Object.values(subSessions).map(
       (row) => ({
         sessionId: row.sessionId as string | undefined,
@@ -173,5 +187,5 @@ export function useTaskTimeSpent(taskId: string): number {
       }),
     );
     return Math.floor(taskMs(taskId, sessionSlices, subSlices) / 1000);
-  }, [subSessions, sessions, taskId]);
+  }, [subSessions, sessions, taskDueDate, taskId]);
 }

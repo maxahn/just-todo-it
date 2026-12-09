@@ -48,6 +48,7 @@ store.setTablesSchema({
     id: { type: "string" },
     taskId: { type: "string" },
     subtaskId: { type: "string" }, // nullable: absent/empty => a pre-breakdown session
+    occurrenceDate: { type: "string" }, // nullable: snapshot of tasks.dueDate at session start; absent => task had no dueDate (ADR 0006)
     completedAt: { type: "string" },
     cancelledAt: { type: "string" },
     estimatedDuration: { type: "number" },
