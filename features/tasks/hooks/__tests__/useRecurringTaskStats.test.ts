@@ -9,6 +9,7 @@ function seedCompletedSession(
     sessionId: string;
     taskId: string;
     completedAt: string;
+    occurrenceDate?: string;
     subSessions: { id: string; start: string; end: string }[];
   },
 ) {
@@ -16,6 +17,7 @@ function seedCompletedSession(
     id: opts.sessionId,
     taskId: opts.taskId,
     completedAt: opts.completedAt,
+    ...(opts.occurrenceDate ? { occurrenceDate: opts.occurrenceDate } : {}),
   });
   for (const ss of opts.subSessions) {
     store.setRow(SUB_SESSION_TABLE_ID, ss.id, {
@@ -387,6 +389,65 @@ describe("useRecurringTaskStats", () => {
 
       // 600s > 0 * 60 = 0s, so it's a miss
       expect(result.current!.beatCount).toBe(0);
+    });
+  });
+
+  // The occurrence-scope change (see plan §4) must NOT alter stats: they are
+  // deliberately cross-occurrence so the user can see history across every
+  // completed instance of a recurring task.
+  describe("spans all occurrences of a recurring task", () => {
+    test("counts completed sessions from every occurrenceDate", async () => {
+      const testStore = createTestStore();
+      // Three completions of the same recurring task across three days.
+      seedCompletedSession(testStore.store, {
+        sessionId: "s1",
+        taskId: "task-1",
+        completedAt: "2026-12-06T12:10:00.000Z",
+        occurrenceDate: "2026-12-06",
+        subSessions: [
+          {
+            id: "ss1",
+            start: "2026-12-06T12:00:00.000Z",
+            end: "2026-12-06T12:10:00.000Z",
+          },
+        ],
+      });
+      seedCompletedSession(testStore.store, {
+        sessionId: "s2",
+        taskId: "task-1",
+        completedAt: "2026-12-07T12:20:00.000Z",
+        occurrenceDate: "2026-12-07",
+        subSessions: [
+          {
+            id: "ss2",
+            start: "2026-12-07T12:00:00.000Z",
+            end: "2026-12-07T12:20:00.000Z",
+          },
+        ],
+      });
+      seedCompletedSession(testStore.store, {
+        sessionId: "s3",
+        taskId: "task-1",
+        completedAt: "2026-12-08T12:30:00.000Z",
+        occurrenceDate: "2026-12-08",
+        subSessions: [
+          {
+            id: "ss3",
+            start: "2026-12-08T12:00:00.000Z",
+            end: "2026-12-08T12:30:00.000Z",
+          },
+        ],
+      });
+
+      const { result } = await renderHook(
+        () => useRecurringTaskStats("task-1", 25),
+        { wrapper: testStoreWrapper(testStore) },
+      );
+
+      // Every occurrence contributes, so totalCount reflects all three.
+      expect(result.current!.totalCount).toBe(3);
+      // avg = (10 + 20 + 30) / 3 = 20
+      expect(result.current!.avgMinutes).toBe(20);
     });
   });
 });
