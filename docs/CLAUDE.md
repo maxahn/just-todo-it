@@ -28,16 +28,19 @@ app/                        # Expo Router file-based routes
   modal.tsx                 # Shared modal route
   tabs/(tabs)/
     _layout.tsx             # Tab bar definition (register tabs here)
-    tasks.tsx               # Sorted task list
-    current-task/           # Active task detail — estimate, start, complete (index) + timer.tsx
+    today/index.tsx         # Unified task hub — metrics, filtered task list (FlashList), completed section
+    current-task/
+      index.tsx             # Active task detail — estimate, start, complete
+      timer.tsx             # Countdown timer with session tracking
+      session-summary.tsx   # Post-session summary (duration vs. estimate, distractions)
     summary/index.tsx       # Completed tasks summary + TinyBase table browser / reset
-    settings/               # API key update (index), component-library showcase (components.tsx)
+    settings/               # API key update (index), DB viewer (database.tsx), component-library showcase (components.tsx)
 
 features/                   # Domain logic, grouped by feature
   authentication/           # AuthProvider context, secure-store token, fetch wrappers
   tasks/
-    components/             # TaskCard, MissionTask, Stopwatch, TaskTimer
-    hooks/                  # useActiveTask, useSession, useSync, useRecurringTaskStats (over TinyBase)
+    components/             # FilterPillBar, TaskListItem, MissionTask, Stopwatch, TaskTimer, DistractionButton/Timeline, SessionSummaryScreen
+    hooks/                  # useActiveTask, useSession, useSync (lifecycle, over TinyBase); useRecurringTaskStats
     remote/                 # TaskRemoteSource interface + TodoistRemoteSource impl (the Remote Source seam)
     types.ts                # TodoistTask, SyncItem, Task, TaskExtra, Session, SubSession
     utils/                  # sortTasks, formatTime, getPriorityColor, sumSessionsDurationMs, computeRecurringTaskStats

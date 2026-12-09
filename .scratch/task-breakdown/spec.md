@@ -1,6 +1,6 @@
 # Task breakdown into subtasks — spec
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

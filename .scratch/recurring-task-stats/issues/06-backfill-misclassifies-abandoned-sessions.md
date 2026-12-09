@@ -1,4 +1,4 @@
-Status: needs-triage
+Status: ready-for-agent
 
 # Backfill misclassifies abandoned sessions as completed
 
@@ -51,3 +51,34 @@ completed session from an abandoned one for pre-field sessions.
 - Backfill remains idempotent.
 
 _Source: code review of the task-lifecycle-module branch, 2026-11-29 (finding 1)._
+
+## Triage — 2026-12-06
+
+**Verified against code.** `backfillSessionCompletionData.ts` still infers
+completion from the latest ended sub-session (finds `latestEnd` across
+sub-sessions, lines ~50-54) rather than any real completion signal. Also
+confirmed the ticket's suspicion: **`taskCompleted` is never written** —
+`finishSubSession` (`useSession.ts:69-75`) sets only `end`, so `taskCompleted`
+stays at its `false` default (schema `store/index.ts:75`) and is only ever read
+by `useActiveSessionsQuery`. So "possible direction (a)" (backfill off
+`taskCompleted`) would recover nothing without first wiring that flag up.
+Blocker (04) is `resolved`, so this is unblocked.
+
+**Decision (maintainer, 2026-12-06): drop inference entirely.** Chosen over
+wiring up `taskCompleted` because it is the smallest, safest change and needs no
+new signal. Pre-field historical sessions are accepted as not counted in
+recurring stats; only sessions with a genuine `completedAt` count.
+
+**Labeled `ready-for-agent`.** Scope:
+
+- Remove (or neuter) `backfillSessionCompletionData` and its invocation so no
+  session gets a synthesized `completedAt` from an ended sub-session.
+- `useRecurringTaskStats` already counts only sessions with `completedAt`; after
+  this change those are solely the genuinely-completed ones, so no stats-side
+  logic change is needed beyond confirming behavior.
+- Remove/adjust the backfill's tests accordingly; keep
+  `computeRecurringTaskStats` tests green.
+
+Acceptance criteria above still hold (abandoned session gets no `completedAt`;
+totals reflect only genuine completions). The "idempotent backfill" criterion is
+moot once inference is removed.

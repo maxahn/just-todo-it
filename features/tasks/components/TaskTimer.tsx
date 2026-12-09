@@ -10,9 +10,9 @@ import { useEffect, useState } from "react";
 import { Heading } from "@/components/ui/heading";
 import { EllipsisVertical, Pause, Play } from "lucide-react-native";
 import { formatSession, secondsToFormattedTime } from "../utils/formatTime";
-import { parseISO } from "date-fns";
 import useAppState from "@/hooks/useAppStateChange";
 import {
+  DISTRACTION_TABLE_ID,
   SESSION_TABLE_ID,
   SUB_SESSION_TABLE_ID,
   SUBTASK_TABLE_ID,
@@ -23,6 +23,7 @@ import {
   useResultSortedRowIds,
   useResultTable,
   useRow,
+  useTable,
 } from "tinybase/ui-react";
 import { Session, SubSession, Subtask, Task, TaskExtra } from "../types";
 import {
@@ -30,8 +31,13 @@ import {
   useActiveSubSessionsQuery,
   useActiveTaskSessionsTable,
 } from "@/store/hooks/queries/useActiveSessionsQuery";
-import { sumSessionsDurationTable } from "../utils/sumSessionsDurationMs";
-import { Redirect } from "expo-router";
+import {
+  subSessionMs,
+  durationWithin,
+  type RollupSubSession,
+} from "../utils/sessionRollups";
+import { Redirect, useRouter } from "expo-router";
+import { DistractionButton } from "./DistractionButton";
 import { MarkCompleteButton } from "./Buttons/MarkCompleteButton";
 import {
   Actionsheet,
@@ -44,7 +50,6 @@ import {
 import { Menu, MenuItem, MenuItemLabel } from "@/components/ui/menu";
 import SubtaskList from "./SubtaskList";
 import BreakdownSheet from "./BreakdownSheet";
-import { SubtaskCompletionSummary } from "./SubtaskCompletionSummary";
 import { CompleteWithSubtasksDialog } from "./CompleteWithSubtasksDialog";
 import { useBreakdown } from "../hooks/useBreakdown";
 import { useBreakdownPrompt } from "../hooks/useBreakdownPrompt";
@@ -60,6 +65,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ScrollViewScreenWrapper } from "@/components/ui/wrapper/ScreenWrapper";
 
+/** A result table of sub-session rows → the flat slices the rollups consume. */
+const tableToSubSessions = (
+  table: Record<string, Record<string, unknown>>,
+): RollupSubSession[] =>
+  Object.values(table).map((row) => ({
+    sessionId: row.sessionId as string | undefined,
+    start: row.start as string,
+    end: (row.end as string) || undefined,
+  }));
+
 function SubSessionRow({ item }: { item: string }) {
   const subSession = useRow(SUB_SESSION_TABLE_ID, item) as SubSession;
   const { start, end } = subSession;
@@ -70,9 +85,7 @@ function SubSessionRow({ item }: { item: string }) {
           {end ? (
             <Text className="text-bold">
               {secondsToFormattedTime(
-                Math.floor(
-                  (parseISO(end).getTime() - parseISO(start).getTime()) / 1000,
-                ),
+                Math.floor(subSessionMs({ start, end }) / 1000),
               )}
             </Text>
           ) : null}
@@ -134,15 +147,7 @@ export default function TaskTimer({ id }: TaskTimerProps) {
 
   const [showSessions, setShowSessions] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  // Last-subtask flow (ticket 08). `showAddAnother` opens the "add another
-  // subtask?" prompt once `completeSubtask` reports the last subtask was just
-  // completed; declining it completes the parent and flips `showSummary`, which
-  // surfaces the per-subtask completion summary. Both also suppress the
-  // active-session redirect below — `completeSubtask`/`complete` clear the
-  // active session/task, which would otherwise navigate away before the user
-  // can answer the prompt or read the summary.
   const [showAddAnother, setShowAddAnother] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
   const [offset, setOffset] = useState(0);
   const [parentTotalOffset, setParentTotalOffset] = useState(0);
   const {
@@ -153,7 +158,9 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     activeSessionId,
     cancel,
     start,
+    recordDistraction,
   } = useSession();
+  const router = useRouter();
   const { completeSubtask, addSubtask, getSubtasks } = useBreakdown();
   // Overtime auto-prompt (User Stories 1 & 2). Reads the active task internally;
   // `shouldPrompt` latches true once the timer crosses the estimate and stays
@@ -193,19 +200,30 @@ export default function TaskTimer({ id }: TaskTimerProps) {
   // Parent total = sum across ALL the task's sessions' sub-sessions.
   const parentSessionsTable = useActiveTaskSessionsTable(id);
 
+  const distractionTable = useTable(DISTRACTION_TABLE_ID);
+  const distractionCount = activeSessionId
+    ? Object.values(distractionTable).filter(
+        (row) => row.sessionId === activeSessionId,
+      ).length
+    : 0;
+
   const handleCancelSession = () => {
     cancel();
   };
 
-  /**
-   * Complete the parent. A broken-down task surfaces the per-subtask summary on
-   * completion (User Story 22) — the same summary the last-subtask path shows;
-   * the `showSummary` flag also suppresses the active-session redirect below
-   * while it's open. Non-broken-down completion is unchanged.
-   */
+  const navigateToSummary = (capturedSessionId: string) => {
+    router.replace({
+      pathname: "/tabs/(tabs)/current-task/session-summary",
+      params: { sessionId: capturedSessionId, taskId: id },
+    });
+  };
+
   const completeTask = async () => {
-    if (hasBreakdown) setShowSummary(true);
+    const capturedSessionId = activeSessionId;
     await complete(id);
+    if (capturedSessionId) {
+      navigateToSummary(capturedSessionId);
+    }
   };
 
   // Direct parent completion while incomplete subtasks remain (ticket 09). The
@@ -258,42 +276,35 @@ export default function TaskTimer({ id }: TaskTimerProps) {
     setShowAddAnother(false);
   };
 
-  /**
-   * "Add another?" → no: every subtask is done, so complete the parent (no
-   * "incomplete remain" confirmation — that path is ticket 09) and surface the
-   * per-subtask completion summary.
-   */
   const handleDeclineAddAnother = async () => {
-    // Open the summary BEFORE completing: `complete` clears the active
-    // session/task synchronously, so the summary flag must already suppress the
-    // redirect or the screen tears down before the summary can mount.
     setShowAddAnother(false);
-    setShowSummary(true);
-    await complete(id);
+    await completeTask();
   };
 
   useEffect(() => {
     if (appState === "active" && id) {
       const table = isSubtaskActive ? subSessionsTable : parentSessionsTable;
-      const totalSessionsDuration = sumSessionsDurationTable(table);
+      const totalSessionsDuration = Math.floor(
+        durationWithin(tableToSubSessions(table)) / 1000,
+      );
       setOffset(totalSessionsDuration);
     }
   }, [appState, isSubtaskActive, subSessionsTable, parentSessionsTable]);
 
   useEffect(() => {
     if (appState === "active" && id) {
-      setParentTotalOffset(sumSessionsDurationTable(parentSessionsTable));
+      setParentTotalOffset(
+        Math.floor(durationWithin(tableToSubSessions(parentSessionsTable)) / 1000),
+      );
     }
   }, [appState, parentSessionsTable, id]);
 
-  // Completing the last subtask (and then the parent) clears the active
-  // session/task; stay mounted while the "add another?" prompt or the
-  // completion summary is open so they aren't torn down mid-flow.
-  if ((!activeSessionId || !activeTaskId) && !showAddAnother && !showSummary)
+  if ((!activeSessionId || !activeTaskId) && !showAddAnother)
     return <Redirect href="/tabs/(tabs)/current-task" />;
 
   return (
     <ScrollViewScreenWrapper>
+      <DistractionButton count={distractionCount} onPress={recordDistraction} />
       <VStack className="flex-1 items-center gap-6">
         <VStack
           space="md"
@@ -508,19 +519,6 @@ export default function TaskTimer({ id }: TaskTimerProps) {
           isCompleting={isCompleting}
         />
 
-        {/* Parent completed via the last-subtask flow → where the time went. */}
-        <Actionsheet isOpen={showSummary} onClose={() => setShowSummary(false)}>
-          <ActionsheetBackdrop />
-          <ActionsheetContent>
-            <ActionsheetDragIndicatorWrapper>
-              <ActionsheetDragIndicator />
-            </ActionsheetDragIndicatorWrapper>
-            <VStack className="w-full p-2 gap-3">
-              <Heading size="md">Task complete</Heading>
-              <SubtaskCompletionSummary taskId={id} />
-            </VStack>
-          </ActionsheetContent>
-        </Actionsheet>
       </VStack>
     </ScrollViewScreenWrapper>
   );

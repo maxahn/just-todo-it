@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore, useValue } from "tinybase/ui-react";
 import {
+  DISTRACTION_TABLE_ID,
   SESSION_TABLE_ID,
   SUB_SESSION_TABLE_ID,
   TASK_EXTRA_TABLE_ID,
@@ -186,6 +187,28 @@ export function useSession() {
     }
   };
 
+  const recordDistraction = () => {
+    if (!activeSessionId) throw new Error("No active session");
+    store?.addRow(DISTRACTION_TABLE_ID, {
+      sessionId: activeSessionId,
+      timestamp: new Date().toISOString(),
+    });
+    if (activeSubSessionId) {
+      const current =
+        (store?.getCell(
+          SUB_SESSION_TABLE_ID,
+          activeSubSessionId,
+          "distractionCount",
+        ) as number) ?? 0;
+      store?.setCell(
+        SUB_SESSION_TABLE_ID,
+        activeSubSessionId,
+        "distractionCount",
+        current + 1,
+      );
+    }
+  };
+
   return {
     activeSessionId,
     activeSubSessionId,
@@ -197,5 +220,6 @@ export function useSession() {
     cancel,
     complete,
     reopen,
+    recordDistraction,
   };
 }

@@ -4,6 +4,11 @@
 
 The total focused work time for a single completed occurrence of a task. Computed as the sum of all sub-session durations (start-to-end) within the session, excluding pauses. Does not include wall-clock idle time between pause and resume.
 
+## Recorded Time
+
+The live total of focused work time across a set of [Sub-Session]s — a single session's, a task's across all its sessions, or everything clipped to a window (e.g. today). A still-running sub-session counts up to the current moment; a span whose end precedes its start contributes zero. Owned by the session-rollups module (`features/tasks/utils/sessionRollups.ts`), which is the single place the duration rule, the Session→Sub-Session join, and [Completion Time] extraction live. [Completion Time] is the snapshot of this quantity for one session at the moment it completes; Recorded Time is the same measurement computed live and in aggregate.
+_Avoid_: elapsed, time logged (when the specific quantity is meant).
+
 ## Occurrence
 
 One completion cycle of a recurring task. Each time a recurring task is completed and Todoist advances its due date, that counts as one occurrence. Todoist preserves the same task ID across occurrences.

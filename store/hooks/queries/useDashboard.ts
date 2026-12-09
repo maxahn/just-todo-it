@@ -17,15 +17,22 @@ import {
   parseISO,
 } from "date-fns";
 import type { Task, Priority } from "@/features/tasks/types";
+import {
+  taskMs,
+  durationWithin,
+  type RollupSession,
+  type RollupSubSession,
+} from "@/features/tasks/utils/sessionRollups";
 
-type DateFilter = "today" | "3days" | "1week";
+type DateFilter = "today" | "3days" | "1week" | "all";
 
 function isDueInRange(dueDate: string | undefined, filter: DateFilter): boolean {
+  if (filter === "all") return true;
   if (!dueDate) return false;
   const parsed = parseFromDateString(dueDate);
   const today = startOfDay(new Date());
 
-  if (isBefore(parsed, today)) return filter === "today";
+  if (isBefore(parsed, today)) return true;
 
   switch (filter) {
     case "today":
@@ -95,7 +102,6 @@ export interface TodayMetrics {
 export function useTodayMetrics(): TodayMetrics {
   const tasks = useTable(TASK_TABLE_ID);
   const taskExtras = useTable(TASK_EXTRA_TABLE_ID);
-  const sessions = useTable(SESSION_TABLE_ID);
   const subSessions = useTable(SUB_SESSION_TABLE_ID);
 
   return useMemo(() => {
@@ -120,48 +126,35 @@ export function useTodayMetrics(): TodayMetrics {
       }
     }
 
-    // Total recorded time today: sum all sub-sessions that overlap with today
-    let totalRecordedSeconds = 0;
-    const todayStart = startOfDay(new Date());
-    const todayEnd = endOfDay(new Date());
-
-    // Find sessions that completed today or are still active
-    const todaySessionIds = new Set<string>();
-    for (const id in sessions) {
-      const session = sessions[id];
-      if (session.completedAt) {
-        const completedAt = parseISO(session.completedAt as string);
-        if (isToday(completedAt)) todaySessionIds.add(id);
-      }
-      if (session.cancelledAt) {
-        const cancelledAt = parseISO(session.cancelledAt as string);
-        if (isToday(cancelledAt)) todaySessionIds.add(id);
-      }
-    }
-
-    for (const id in subSessions) {
-      const sub = subSessions[id];
-      if (!sub.start) continue;
-      const start = parseISO(sub.start as string);
-      if (isBefore(start, todayStart) && !sub.end) {
-        // Active session that started before today — count from today start
-      }
-      if (isBefore(start, todayEnd)) {
-        const end = sub.end ? parseISO(sub.end as string) : new Date();
-        const effectiveStart = isBefore(start, todayStart) ? todayStart : start;
-        const effectiveEnd = isBefore(end, todayEnd) ? end : todayEnd;
-        const ms = effectiveEnd.getTime() - effectiveStart.getTime();
-        if (ms > 0) totalRecordedSeconds += ms / 1000;
-      }
-    }
+    // Total Recorded Time today: every sub-session's span clipped to today's
+    // window. The clip and the running-counts-to-now rule live in the
+    // session-rollups module; this hook only adapts the store rows and floors.
+    const now = Date.now();
+    const subSlices: RollupSubSession[] = Object.values(subSessions).map(
+      (row) => ({
+        sessionId: row.sessionId as string | undefined,
+        start: row.start as string,
+        end: row.end as string | undefined,
+      }),
+    );
+    const totalRecordedSeconds = Math.floor(
+      durationWithin(
+        subSlices,
+        {
+          start: startOfDay(new Date(now)).getTime(),
+          end: endOfDay(new Date(now)).getTime(),
+        },
+        now,
+      ) / 1000,
+    );
 
     return {
       tasksDueToday,
       tasksWithEstimates,
       totalEstimatedMinutes,
-      totalRecordedSeconds: Math.floor(totalRecordedSeconds),
+      totalRecordedSeconds,
     };
-  }, [tasks, taskExtras, sessions, subSessions]);
+  }, [tasks, taskExtras, subSessions]);
 }
 
 export function useTaskTimeSpent(taskId: string): number {
@@ -169,20 +162,16 @@ export function useTaskTimeSpent(taskId: string): number {
   const sessions = useTable(SESSION_TABLE_ID);
 
   return useMemo(() => {
-    const taskSessionIds = new Set<string>();
-    for (const id in sessions) {
-      if (sessions[id].taskId === taskId) taskSessionIds.add(id);
-    }
-
-    let totalSeconds = 0;
-    for (const id in subSessions) {
-      const sub = subSessions[id];
-      if (!taskSessionIds.has(sub.sessionId as string)) continue;
-      if (!sub.start) continue;
-      const start = parseISO(sub.start as string);
-      const end = sub.end ? parseISO(sub.end as string) : new Date();
-      totalSeconds += (end.getTime() - start.getTime()) / 1000;
-    }
-    return Math.floor(totalSeconds);
+    const sessionSlices: RollupSession[] = Object.entries(sessions).map(
+      ([id, row]) => ({ id, taskId: row.taskId as string | undefined }),
+    );
+    const subSlices: RollupSubSession[] = Object.values(subSessions).map(
+      (row) => ({
+        sessionId: row.sessionId as string | undefined,
+        start: row.start as string,
+        end: row.end as string | undefined,
+      }),
+    );
+    return Math.floor(taskMs(taskId, sessionSlices, subSlices) / 1000);
   }, [subSessions, sessions, taskId]);
 }
