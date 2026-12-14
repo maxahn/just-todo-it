@@ -18,6 +18,7 @@ import { useRow, useTable } from "tinybase/ui-react";
 import type { Session, Subtask, Task } from "../types";
 import { rowToSubtask } from "../utils/rowToSubtask";
 import { secondsToFormattedTime } from "../utils/formatTime";
+import { sessionsForOccurrence } from "../utils/sessionsForOccurrence";
 import {
   summarizeSession,
   type SessionDistraction,
@@ -49,12 +50,17 @@ export function SessionSummaryScreen({
   const distractionTable = useTable(DISTRACTION_TABLE_ID);
   const subtaskTable = useTable(SUBTASK_TABLE_ID);
 
-  const taskSessions: SummarySession[] = Object.entries(sessionTable)
-    .filter(([, row]) => row.taskId === taskId)
-    .map(([id, row]) => ({
-      id,
-      ...(row.subtaskId ? { subtaskId: row.subtaskId as string } : {}),
-    }));
+  // Occurrence scope (ADR 0006): a recurring task keeps its id across
+  // Occurrences, so only roll up sessions from the same Occurrence as the
+  // session being summarised. Key on that session's own `occurrenceDate`
+  // snapshot rather than `task.dueDate` — by the time this screen opens the
+  // completion may have synced and advanced the task's dueDate. Absent on
+  // either side resolves to "", so non-recurring tasks are unaffected.
+  const taskSessions: SummarySession[] = sessionsForOccurrence(
+    sessionTable,
+    taskId,
+    session?.occurrenceDate,
+  );
   const taskSessionIds = new Set(taskSessions.map((s) => s.id));
 
   const subSessions: SessionSubSession[] = Object.values(subSessionTable)

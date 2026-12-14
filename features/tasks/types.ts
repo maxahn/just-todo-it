@@ -115,6 +115,7 @@ export type Session = {
   subtaskId?: string; // set when the session is attributed to a breakdown subtask; absent for pre-breakdown sessions
   completedAt?: string;
   estimatedDuration?: number;
+  occurrenceDate?: string; // snapshot of tasks.dueDate at session start (ADR 0006)
   // start: string;
   // end?: string;
   // taskCompleted?: boolean;
